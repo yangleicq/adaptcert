@@ -194,7 +194,9 @@ Formal verification does three things for a reviewer, none of which requires rea
 For example, the IMPACT protocol (Section~\ref{sec:eval}) defines its inverse-normal weights in
 terms of the re-estimated stage-2 sample size, while its own conditional error function assumes
 equal weights. The checker flags the data-dependent weights, an inconsistency that is easy to miss
-in a long document. A rejection identifies what the posted documents lack for certification.
+in a long document. A rejection identifies what the posted documents lack for certification. If
+the protocol were prespecified in this structured form, no rejection could stem from missing
+information; each would name a design condition that fails (Section~\ref{sec:eval}).
 
 Table~\ref{tab:reviewer} summarizes the division of labor. Formal verification moves the
 reviewer's effort from re-deriving and cross-checking the statistical argument to judging a short,
@@ -1066,6 +1068,27 @@ $0.0250039$, an excess of $3.9 \times 10^{-6}$ caused by rounding $c_2$ to three
   feedback.
 \end{itemize}
 
+\paragraph{What the rejections show.} The six rejections are of two kinds. Three report
+information missing from the public documents: the intersection test of TAPPAS; the level,
+information fraction and intersection test of NAVIGATE; and the interim efficacy boundary of VALOR
+(once stated, that boundary would also need group-sequential stopping under log-rank increments,
+which the DSL does not yet cover).
+Three report the design as written: the IMPACT weights depend on the re-estimated sample size, the
+stage-1 follow-up of the MACiTEPH secondary depends on the interim decision, and the CanStem303C
+event-count decision may read data other than the interim statistics. Each of these matches a
+mechanism known to inflate the type~I error
+\citep{cui1999modification,bauer2004modification,magirr2016sample}. We have not quantified the
+inflation in these trials, and the full SAPs may resolve them. Structured prespecification would
+remove the first kind: with every field the checker needs stated in advance, ``not enough
+information'' is no longer a possible verdict. Regulators usually receive the full SAP, so this
+asks for the prespecification they already require in a form that can be checked, not for
+information they lack. What remains are design decisions, which the checker settles. A complete
+specification can still be rejected, as the three designs above would be as written, and the
+rejection then names the condition the design must meet: prespecified weights for IMPACT, a prefixed
+follow-up cut-off for the MACiTEPH secondaries, and a statistic-only interim decision for
+CanStem303C. This holds within the DSL; designs outside it (Section~\ref{sec:eval-unrep}) still
+need simulation or manual review.
+
 \subsection{Screened trials outside the DSL}\label{sec:eval-unrep}
 
 We did not encode the remaining 17 primary-screen trials: with the current DSL, any encoding would certify a
@@ -1258,7 +1281,9 @@ the protocol's own structure. Applied to 18 real trials, drawn from the literatu
 reproducible screens spanning \screenDocs{} posted ClinicalTrials.gov documents,
 \code{adaptcert-check} certifies 13 designs: seven directly from the posted parameters and six
 with additional assumptions, reconstructed parameters or restricted scope. It flags structural
-and specification gaps in posted protocols, and for each error-rate claim it separates what is
+and specification gaps in posted protocols. These gaps are either missing information or design
+decisions; prespecifying the protocol in the checker's structured form would remove the first
+kind, leaving decisions the checker settles. For each error-rate claim, the checker separates what is
 proved from where the remaining uncertainty lies: in the listed assumptions and in the
 correspondence between the encoding and the trial.
 
