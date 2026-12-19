@@ -1,0 +1,6 @@
+# Host build output (platform-specific; the image builds its own) and files the image does not use
+lean/.lake/
+paper/
+.git/
+**/__pycache__/
+.DS_Store

@@ -36,3 +36,9 @@ jobs:
           echo "$out"
           echo "$out" | grep -q '"verdict":"CERTIFIED"'
           echo "$out" | grep -q '"assumptions"'
+
+      - name: Protocol corpus (58 protocols against their expected verdicts)
+        working-directory: .
+        run: |
+          examples/run_eval.sh
+          git diff --exit-code examples/results.md   # the committed results.md is current

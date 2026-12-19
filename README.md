@@ -194,9 +194,11 @@ flowchart TB
 ## Repository layout
 
 - `lean/` — Lean 4 formalization (`AdaptCert`), axiom audit (`AxiomAudit.lean`, `scripts/check_axioms.sh`), and CLI (`adaptcert-check`).
-- `examples/` — protocol evaluation corpus and runner.
+- `examples/` — protocol evaluation corpus and runner; `examples/screen/` holds the trial screens.
+- `artifact/` — `Dockerfile` and `reproduce.sh`, which rebuild the proofs and rerun every machine check.
 - `paper/` — Manuscript (`main.tex`), bibliography (`references.bib`), and arXiv packaging
   script (`make_arxiv.sh`).
+- `.github/workflows/` — CI: proofs, axiom audit, and the protocol corpus.
 
 ## Build
 
@@ -210,6 +212,32 @@ cd paper && tectonic main.tex            # paper; ./make_arxiv.sh builds the arX
 The screens (`examples/screen/`, Python 3 with PyMuPDF; `--ocr` needs macOS) query live registry
 and literature services, so rerunning them later can return different counts; the committed
 outputs record the run of 18 December 2026.
+
+## Reproducing the paper
+
+`artifact/reproduce.sh` builds every proof and `adaptcert-check`, runs the axiom audit, and
+reruns the 58-protocol corpus against the expected verdicts. With Docker:
+
+```sh
+docker build -f artifact/Dockerfile -t adaptcert-artifact .
+docker run --rm adaptcert-artifact
+# keep examples/results.md on the host:
+mkdir -p results && docker run --rm -v "$PWD/results:/out" adaptcert-artifact \
+  sh -c './reproduce.sh && cp examples/results.md /out/'
+```
+
+Without Docker (needs elan and python3): `artifact/reproduce.sh`.
+
+| Command | Paper | Output |
+|---|---|---|
+| `cd lean && lake build` | Sections 3–4: the theorems of Table 2 and the checker | compiled proofs, `lean/.lake/build/bin/adaptcert-check` |
+| `lean/scripts/check_axioms.sh` | Section 3: no `sorry`, only `propext`, `Classical.choice`, `Quot.sound` | audit report on stdout |
+| `examples/run_eval.sh` | Section 5: verdicts of the published trials (Table 4), the literature patterns and the AI-generated variants | `examples/results.md` |
+| `examples/screen/screen_ctgov.py`, then `screen_expand.py` (not run by `reproduce.sh`) | Sections 5.1–5.2: the screens (Table 3) and the screened trials outside the DSL (Table 5) | `examples/screen/{funnel,expand_funnel}.json`, `candidates.csv`, `expand_candidates.csv`, `expand_lit_papers.csv`, `primary_studies.csv` |
+
+The per-candidate decisions in `examples/screen/review.csv` and `expand_review.csv` were made by
+hand; the screen scripts do not write them. Verdicts are deterministic; the checker's run time
+varies by machine.
 
 ## License
 
