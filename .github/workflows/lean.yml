@@ -19,6 +19,7 @@ jobs:
         with:
           auto-config: false
           use-github-cache: false
+          lake-package-directory: lean
 
       - name: Fetch Mathlib cache
         run: lake exe cache get
