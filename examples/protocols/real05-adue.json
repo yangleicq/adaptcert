@@ -1,0 +1,59 @@
+{
+ "origin": "published-trial",
+ "source": "adue2022protocol",
+ "description": "A DUE (NCT03904693), primary endpoint PVR (change in pulmonary vascular resistance to end of double-blind treatment, EDBT = Week 16), two co-primary comparisons: M/T FDC vs macitentan 10 mg (H01) and M/T FDC vs tadalafil 40 mg (H02). Sources: Global Protocol AC-077A301 Version 7, 21 November 2022, s10.3.1 and s10.4 (EudraCT 2014-004786-25; Actelion/Janssen), and Statistical Analysis Plan Part 1, Document D-20.112, Approved 26 March 2020, s3.3, s5.1.1, s5.2.3.1 and Attachment 3. Level: SAP s5.1.1 'The overall Type I error is 5% two-sided', so one-sided 0.025. Design: Lehmacher-Wassmer inverse-normal combination test over disjoint Stage 1 and Stage 2 cohorts with prefixed Week 16 cut-off and co-primary (intersection-union) closure. Interim efficacy stopping: Hwang-Shih-DeCani (gamma = -2) group-sequential boundary from SAP Attachment 3, c1 = 2.460657 and c2 = 2.026. These boundaries were tabulated for the SAP's worked-example fraction t = 26/51; they are transferred here to Protocol v7's planned information fraction t = 100/170 = 10/17 (a conditional encoding: the HSD spending function recomputed at t = 10/17 would give c1 ~ 2.3749, c2 ~ 2.0379), where our verified bivariate normal bound certifies P(Z1 >= c1 or Z_comb >= c2) <= 0.024424 <= 0.025 (CERTIFIED via protocol_sound_invNormal_gs). At t = 26/51 the verified bound exceeds 0.025 and the checker reports gs_boundary_exceeds_alpha; a separate floating-point evaluation (not machine-checked) gives exact level 0.0250039, the excess caused by rounding c2 to 2.026.",
+ "expected": "CERTIFIED",
+ "protocol": {
+  "name": "A-DUE-primary",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H01: PVR change at EDBT, M/T FDC vs macitentan 10 mg",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H02: PVR change at EDBT, M/T FDC vs tadalafil 40 mg",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "co_primary"
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 10,
+     "den": 17
+    }
+   }
+  },
+  "cohorts": [
+   "stage1_subjects_at_IA",
+   "stage2_remaining_subjects"
+  ],
+  "interim_reads": [
+   "stage1_subjects_at_IA"
+  ],
+  "stage2_uses": [
+   "stage2_remaining_subjects"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "interim_efficacy_stop": {
+   "c1": {
+    "num": 2460657,
+    "den": 1000000
+   },
+   "c2": {
+    "num": 2026,
+    "den": 1000
+   }
+  }
+ }
+}

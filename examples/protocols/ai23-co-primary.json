@@ -1,0 +1,50 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Valid: a fixed-dose combination must beat both monotherapies (two co-primary comparisons, each at the full one-sided 0.025, success only if both win; an intersection-union test), with inverse-normal sample size re-estimation on new stage-2 patients.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "ai-co-primary",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "combination vs mono A",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "combination vs mono B",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "co_primary"
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

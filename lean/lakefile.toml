@@ -1,0 +1,17 @@
+name = "adaptcert"
+version = "0.1.0"
+defaultTargets = ["AdaptCert", "adaptcert-check"]
+
+[[lean_lib]]
+name = "AdaptCert"
+
+[[lean_exe]]
+name = "adaptcert-check"
+root = "Main"
+
+# dgptype pinned by commit (tag v0.1.0); its lake-manifest pins Lean v4.36.0 and Mathlib.
+[[require]]
+name = "dgptype"
+git = "https://github.com/yangleicq/dgptype.git"
+rev = "c0b06a3410ad6daf90c5b02a26591f9fc0a5c1b0"
+subDir = "lean"

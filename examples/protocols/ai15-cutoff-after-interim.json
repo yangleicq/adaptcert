@@ -1,0 +1,84 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Primary endpoint analysed at a pre-fixed cutoff, but the key secondary time-to-event endpoint of the stage-1 patients is followed until the end of the adaptively extended trial: its stage-1 analysis cutoff depends on the interim sample-size decision (cf. Jenkins, Stone & Jennison 2011; Magirr et al. 2016), so the stage-1 statistic is not a fixed function of the stage-1 data.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "stage1_cutoff_design_dependent"
+ ],
+ "protocol": {
+  "name": "ai-cutoff-after-interim",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "primary (pre-fixed cutoff)",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "key secondary time-to-event (followed until end of trial)",
+    "stage1_cutoff": "after_interim"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    },
+    {
+     "num": 0,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

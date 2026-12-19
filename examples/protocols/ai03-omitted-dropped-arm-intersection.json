@@ -1,0 +1,76 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Two-arm selection where the intersection hypothesis H_{A,B} involving the dropped arm is omitted from the closure: only the elementary hypotheses are tested, each at the unadjusted level alpha (the {0,1} intersection has no declared test).",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "closure_incomplete"
+ ],
+ "protocol": {
+  "name": "ai-omitted-closure",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "arm A",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "arm B",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "explicit",
+   "intersections": [
+    {
+     "set": [
+      0
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      1
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 9,
+     "den": 25
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "drop_arms"
+  ]
+ }
+}

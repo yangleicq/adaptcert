@@ -1,0 +1,37 @@
+name: Lean
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and the pinned Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build
+        run: lake build
+
+      - name: Axiom audit
+        run: scripts/check_axioms.sh
+
+      - name: CLI smoke test (Holm, 2 hypotheses)
+        run: |
+          out=$(echo '{"weights":[{"num":1,"den":2},{"num":1,"den":2}],"transitions":[[{"num":0,"den":1},{"num":1,"den":1}],[{"num":1,"den":1},{"num":0,"den":1}]]}' | lake exe adaptcert-check)
+          echo "$out"
+          echo "$out" | grep -q '"verdict":"CERTIFIED"'
+          echo "$out" | grep -q '"assumptions"'

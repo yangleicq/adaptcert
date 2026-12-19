@@ -1,0 +1,91 @@
+{
+ "origin": "published-trial",
+ "source": "vonoprazan2020protocol",
+ "description": "Vonoprazan-3002 (NCT04198363; Takeda Development Center Asia), Phase 3 double-blind trial of TAK-438 20 mg vs esomeprazole 20 mg BID in H. pylori eradication. Sources: Protocol Amendment 03 (20 Oct 2020) and SAP v3.0 (24 Aug 2021, s6.0, s7.8.1, s7.10). Level: one-sided 2.5% (alpha = 1/40). Multiplicity: hierarchical fixed-sequence graph H_NI -> H_sup (weights (1, 0)). Combination: Cui-Hung-Wang inverse-normal combination test at planned information fraction t = 1/2 over disjoint Stage 1 (~200 evaluable) and Stage 2 cohorts, with prefixed Week 4 post-treatment cut-off. Interim efficacy stopping: O'Brien-Fleming type alpha spending with explicit critical values from SAP s6.0, c1 = 2.96259 and c2 = 1.96860. Verified bivariate normal bound certifies P(Z1 >= 2.96259 or Z_comb >= 1.96860) <= 0.02499995 <= 0.025 (CERTIFIED via protocol_sound_invNormal_gs).",
+ "expected": "CERTIFIED",
+ "protocol": {
+  "name": "Vonoprazan-3002-H-pylori",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H_NI: eradication rate TAK-438 vs esomeprazole, noninferiority margin 10% (Farrington-Manning), Week 4 post-treatment",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H_sup: eradication rate TAK-438 vs esomeprazole, superiority (score test), Week 4 post-treatment",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    },
+    {
+     "num": 0,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1_interim_evaluable_about_200",
+   "stage2_remaining_subjects"
+  ],
+  "interim_reads": [
+   "stage1_interim_evaluable_about_200"
+  ],
+  "stage2_uses": [
+   "stage2_remaining_subjects"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "interim_efficacy_stop": {
+   "c1": {
+    "num": 296259,
+    "den": 100000
+   },
+   "c2": {
+    "num": 196860,
+    "den": 100000
+   }
+  }
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-18",
+ "broad_ctgov": {
+  "queries": {
+   "adaptive design": 172,
+   "sample size reassessment": 2,
+   "sample size adjustment": 73,
+   "unblinded interim": 5,
+   "conditional power": 79,
+   "seamless": 26,
+   "Bauer": 30
+  },
+  "unique_studies": 380,
+  "phase_kept": 152
+ },
+ "literature_epmc": {
+  "queries": {
+   "q1": 103,
+   "q2": 264
+  },
+  "unique_papers": 359,
+  "unique_ncts_extracted": 332,
+  "ncts_not_in_registry": [
+   "NCT00544973"
+  ],
+  "ncts_phase23_with_docs": 98
+ },
+ "combined_studies_with_docs": 245,
+ "already_in_primary_screen": 79,
+ "combined_new_studies_with_docs": 166,
+ "combined_documents": 273,
+ "document_failures": [],
+ "documents_scanned": [
+  "NCT04347239/SAP_001.pdf",
+  "NCT01643850/SAP_001.pdf",
+  "NCT05267600/SAP_001.pdf",
+  "NCT01258933/Prot_SAP_001.pdf",
+  "NCT02915744/SAP_001.pdf",
+  "NCT02438826/Prot_000.pdf",
+  "NCT04489940/SAP_001.pdf"
+ ],
+ "documents_without_text": [],
+ "new_fulltext_candidates": 18,
+ "lit_phase23_without_docs": 166
+}

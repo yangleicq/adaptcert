@@ -1,0 +1,67 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Bauer-Koehne Fisher test combined with an interim reallocation of the multiplicity weights: no conditional error function is derived for the Fisher test, so the reallocation is not supported.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "fisher_reallocation_unsupported"
+ ],
+ "protocol": {
+  "name": "ai-fisher-reallocate",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "fisher",
+   "alpha1": {
+    "num": 1,
+    "den": 50
+   },
+   "alpha0": {
+    "num": 1,
+    "den": 10
+   },
+   "c": {
+    "num": 1,
+    "den": 800
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "reallocate"
+  ]
+ }
+}

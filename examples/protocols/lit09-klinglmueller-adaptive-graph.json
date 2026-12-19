@@ -1,0 +1,151 @@
+{
+ "origin": "literature-pattern",
+ "source": "klinglmueller2014adaptive",
+ "description": "Adaptive graphical procedure with parallel-gatekeeping graph (two primary, two secondary hypotheses) and interim reallocation of alpha (Klinglmueller, Posch & Koenig 2014): the adapted local tests are decided at the interim and certified through the conditional error principle against the pre-planned graph, so the verdict lists the interim_conditional_error assumption. Design pattern only; not a real trial SAP.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "klinglmueller-adaptive-graph",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "P1",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "P2",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "S1",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "S2",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 2
+    },
+    {
+     "num": 1,
+     "den": 2
+    },
+    {
+     "num": 0,
+     "den": 1
+    },
+    {
+     "num": 0,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 2
+     },
+     {
+      "num": 1,
+      "den": 2
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 2
+     },
+     {
+      "num": 1,
+      "den": 2
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 9,
+     "den": 25
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "reallocate",
+   "sample_size"
+  ]
+ }
+}

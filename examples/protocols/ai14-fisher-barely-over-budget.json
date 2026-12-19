@@ -1,0 +1,67 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Fisher test at alpha = 0.05 whose exact level 0.04 + 0.01*log 3 = 0.05099 exceeds alpha by about 1e-3; rejected against the exact level, not just because of checker slack.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "fisher_budget_exceeded"
+ ],
+ "protocol": {
+  "name": "ai-fisher-barely-over",
+  "alpha": {
+   "num": 1,
+   "den": 20
+  },
+  "hypotheses": [
+   {
+    "name": "H1",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "fisher",
+   "alpha1": {
+    "num": 1,
+    "den": 25
+   },
+   "alpha0": {
+    "num": 3,
+    "den": 25
+   },
+   "c": {
+    "num": 1,
+    "den": 100
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

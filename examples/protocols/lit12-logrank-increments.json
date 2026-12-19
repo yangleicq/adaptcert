@@ -1,0 +1,65 @@
+{
+ "origin": "literature-pattern",
+ "source": "magirr2016sample",
+ "description": "Event-driven sample size re-estimation with stage-wise log-rank increments (method (A) of magirr2016sample; Wassmer 2006): the stage-2 statistic is the increment of the log-rank statistic over all patients, including those the interim read, and the number of events is increased as a function of the interim hazard ratio only. Valid by independent increments when the decision uses only the interim log-rank statistic, which the protocol declares; the certificate lists that declaration as an assumption.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "lit-logrank-increments",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H: overall survival",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "interim_reads": [
+   "randomised_before_IA"
+  ],
+  "stage2_uses": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "stage2_statistic": {
+   "type": "logrank_increments",
+   "decision_uses_only_interim_statistics": true
+  }
+ }
+}

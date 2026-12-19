@@ -1,0 +1,112 @@
+{
+ "origin": "literature-pattern",
+ "source": "bretz2006confirmatory",
+ "description": "Confirmatory adaptive three-dose selection with the Holm graph on three dose-vs-control hypotheses. Design pattern only; not a real trial SAP.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "seamless-three-dose-holm",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "dose 1 vs control",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "dose 2 vs control",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "dose 3 vs control",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 3
+    },
+    {
+     "num": 1,
+     "den": 3
+    },
+    {
+     "num": 1,
+     "den": 3
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 2
+     },
+     {
+      "num": 1,
+      "den": 2
+     }
+    ],
+    [
+     {
+      "num": 1,
+      "den": 2
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 2
+     }
+    ],
+    [
+     {
+      "num": 1,
+      "den": 2
+     },
+     {
+      "num": 1,
+      "den": 2
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 64,
+     "den": 289
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "drop_arms"
+  ]
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "origin": "published-trial",
+ "source": "transform1_2017sap",
+ "description": "TRANSFORM-1 (NCT02417064; Janssen ESKETINTRD3001; esketamine 84 mg / 56 mg + oral antidepressant vs placebo + oral antidepressant in treatment-resistant depression; Phase 3 randomized double-blind adaptive SSR trial). Source: Statistical Analysis Plan ESKETINTRD3001 (9 November 2017, SAP_001.pdf, pp. 26-31). Level: one-sided 2.5% (alpha = 1/40). Combination: weighted inverse-normal combination test with pre-specified equal weights w1 = w2 = sqrt(0.5) (t = 1/2) combining disjoint Stage 1 (subjects used for interim sample-size re-estimation) and Stage 2 (remaining subjects), with MMRM fitted separately per stage on Day 28 MADRS change from baseline (per-subject fixed visit, stage1_cutoff = prefixed). Multiplicity: truncated fixed-sequence gatekeeping procedure (SAP s5.1.2, p. 27) across primary (MADRS) and key secondary endpoints with truncation factor gamma = 0.85 = 17/20 (alpha1 = 0.02125 for 56 mg, alpha2 = 0.00375 for 84 mg on the next endpoint if 56 mg fails, and 56 mg dropped for subsequent endpoints if 56 mg fails). Encoded here for the first two families (4 hypotheses: MADRS 84 mg, MADRS 56 mg, Onset Day 2 84 mg, Onset Day 2 56 mg) via the exact 15-intersection explicit weighted-Bonferroni closure of Dmitrienko's truncated fixed-sequence gatekeeping procedure. No interim efficacy stopping (SSR only). Checker verdict: CERTIFIED.",
+ "expected": "CERTIFIED",
+ "protocol": {
+  "name": "TRANSFORM-1-esketamine",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1: MADRS Day 28, esketamine 84 mg vs placebo",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2: MADRS Day 28, esketamine 56 mg vs placebo",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H3: Onset Day 2, esketamine 84 mg vs placebo",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H4: Onset Day 2, esketamine 56 mg vs placebo",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "explicit",
+   "intersections": [
+    { "set": [0], "weights": [{"num": 1, "den": 1}] },
+    { "set": [0, 1], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [0, 2], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [0, 3], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [0, 1, 2], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [0, 1, 3], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [0, 2, 3], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [0, 1, 2, 3], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}, {"num": 0, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [1], "weights": [{"num": 17, "den": 20}] },
+    { "set": [1, 2], "weights": [{"num": 17, "den": 20}, {"num": 3, "den": 20}] },
+    { "set": [1, 3], "weights": [{"num": 17, "den": 20}, {"num": 0, "den": 1}] },
+    { "set": [1, 2, 3], "weights": [{"num": 17, "den": 20}, {"num": 3, "den": 20}, {"num": 0, "den": 1}] },
+    { "set": [2], "weights": [{"num": 1, "den": 1}] },
+    { "set": [2, 3], "weights": [{"num": 1, "den": 1}, {"num": 0, "den": 1}] },
+    { "set": [3], "weights": [{"num": 17, "den": 20}] }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1_interim_subjects",
+   "stage2_remaining_subjects"
+  ],
+  "interim_reads": [
+   "stage1_interim_subjects"
+  ],
+  "stage2_uses": [
+   "stage2_remaining_subjects"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "interim_efficacy_stop": false
+ }
+}

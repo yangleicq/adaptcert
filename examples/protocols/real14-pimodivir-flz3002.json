@@ -1,0 +1,112 @@
+{
+ "origin": "published-trial",
+ "source": "pimodivir2020flz3002sap",
+ "description": "Pimodivir in non-hospitalized influenza A patients at risk of complications (NCT03381196; Janssen Protocol 63623872FLZ3002, Phase 3, 'Randomized, Double-blind, Placebo-controlled, Multi-center'). Documents: Statistical Analysis Plan Amendment 3, approved 1 July 2020 (EDMS-ERI-151898626, 5.0; s3.1, s5.1.1, s2.3, s5.2.2, s5.3.1.3) and Clinical Protocol Amendment 1, 9 February 2018 (s11.3, s11.4, s11.11; the posted protocol predates the combination test and only states the interim and the hierarchy). Design: 1:1 randomization, ITT-i analysis set. s3.1 (SAP): 'An interim analysis will be implemented to re-estimate the study sample size and to perform an assessment of futility. The maximum total number of subjects that may be enrolled in the study will be approximately 1,080.' The interim is run by an IDMC and 'Details on the statistical decision rules will be provided in the IDMC SAP' (not posted); it 'will be conducted at the end of the first influenza season when between 360 and 540 subjects have been enrolled or during the season when 540 subjects have been enrolled'. The interim can only re-estimate the sample size or stop for futility; it has no efficacy stopping boundary, so interim_efficacy_stop is false (a futility stop only removes rejections and is not modelled). Confirmatory family, s5.1.1: 'hierarchical testing will be applied to control for overall Type I error', in the order 'Primary Endpoint: Time to resolution of the 7 primary influenza-related symptoms'; 'Incidence of complications associated with influenza after the start of study treatment'; 'Hospital admission rates 28 days after treatment initiation'; 'First, the primary endpoint will be tested for superiority ... at the 2-sided 5% significance level. If superiority is shown on the primary endpoint, the first secondary endpoint in the sequence as indicated above will be tested for superiority at the same significance level ... In case superiority is not shown for an endpoint, no further endpoints in the sequence will be tested' (a fixed-sequence graph, encoded one-sided 0.025 = 2-sided 5%). Combination, s5.1.1 (pp. 33-34): 'The p-values for the final analysis of the primary endpoint and the two most important secondary endpoints will be based on an inverse-normal combination test.' 'All p-values below are one-sided p-values'; p = 'p-value from the analysis of the pre interim category of the study period subgroup', q = same for the 'post interim' category; 'N1 = actual sample size at interim, ie the number of subjects in the All randomized analysis set (RAND) included in the interim analysis', 'N = per-protocol sample size (=720)', w1 = sqrt(N1/N), w2 = sqrt(1-(N1/N)); 'The p-values resulting from the following combination test should be below the pre-specified alpha to claim superiority: 1-phi(C(p,q)), where C(p,q) = w1 * phi-1(1-p) + w2 * phi-1(1-q)'. The stage split is by randomization date, s2.3 (p. 25): 'Pre interim (subjects enrolled for the interim analysis, ie randomized before or on February 28, 2020)', 'Post interim (subjects enrolled after the interim analysis, ie randomized after February 28, 2020)', and (Amendment 3 change log) 'analyses including the subgroup study period will be performed separately for each category of the subgroup', so the two stages are disjoint patient cohorts and the stage-2 cohort does not enter the interim. Stage-1 cut-off: every patient has a fixed individual window, protocol s3.1 'The entire study duration for each subject will be 28 days' (final visit Day 28), the primary time-to-resolution is censored over 'the full 28-day study period' (SAP s5.2.2) and the complication endpoint runs 'from first intake of study drug until the end of the study' (SAP s5.3.1.3), so the stage-1 statistics at the final analysis do not depend on the interim decision; all three hypotheses are prefixed. Weights: N=720 is fixed and is not re-estimated; N1 is the number randomized by the interim data cut (a calendar and enrolment quantity, not outcome data), so w1 = sqrt(N1/720) is a constant once the cut is made and the encoding treats t = N1/720 as the fixed information fraction. This needs one premise beyond the Lean model, which proves the fixed-t case only: conditionally on N1, the stage-wise statistics keep their null laws. The calendar and enrolment cut-off makes this plausible but does not guarantee it (recruitment and patient mix can change over the season). Under that premise the fixed-t theorem applies conditionally on N1 and the bound integrates over N1, so the certificate is for the fixed-information-fraction representation. The realized N1 is not in the posted documents (only the range 360-540, i.e. t in [1/2, 3/4]); the checker accepts any t in [0,1], so the verdict does not depend on it and t = 1/2 (N1 = 360, the lower end of the stated range) is used as a placeholder. Not encoded: the separate OST (oseltamivir) subset analysis for EMA, which s5.1.1 says is 'performed independently, using a 5% two-sided significance level for each' (a separate regional analysis, not a joint family), and all other secondary endpoints (descriptive, not confirmatory). Caveats stay in the declared-dataflow assumption: the SAP does not say whether the 'maximum time across all subjects' used to censor deaths and hospitalized unresolved patients (s5.2.2) is taken within each study-period category (as encoded) or over the whole ITT-i set; the interim decision rules (IDMC SAP / Modeling and Simulation Report) are not public and are covered by the arbitrary stage-1-dependent adaptation of the model.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "pimodivir-FLZ3002",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1: time to resolution of the 7 primary influenza symptoms (Gehan-Wilcoxon)",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2: incidence of complications associated with influenza (logistic regression)",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H3: hospital admission rate 28 days after treatment initiation (logistic regression)",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    },
+    {
+     "num": 0,
+     "den": 1
+    },
+    {
+     "num": 0,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "pre_interim_randomized_on_or_before_2020-02-28",
+   "post_interim_randomized_after_2020-02-28"
+  ],
+  "interim_reads": [
+   "pre_interim_randomized_on_or_before_2020-02-28"
+  ],
+  "stage2_uses": [
+   "post_interim_randomized_after_2020-02-28"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

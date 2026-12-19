@@ -1,0 +1,68 @@
+{
+ "origin": "published-trial",
+ "source": "hctmsc2023protocol",
+ "description": "hCT-MSC in autism (NCT04089579), Duke / Robertson Clinical and Translational Cell Therapy Program, 'A Phase II Study of hCT-MSC, an Umbilical Cord-Derived Mesenchymal Stromal Cell Product, in Children with Autism Spectrum Disorder', protocol dated February 27, 2023 (Prot_SAP document posted on ClinicalTrials.gov; the SAP is the protocol's s8 Statistical Considerations). Phase II, 1:1 randomized hCT-MSC vs placebo (crossover after 6 months, which does not affect the primary comparison); primary endpoint change in the mean of VABS-3 Socialization and Communication standard scores from baseline to 6 months. s8.1: 'The study uses a 2-stage adaptive design with comparative sample size re-estimation based on conditional power.' s8.4: H0: mu_hCT-MSC - mu_Placebo <= 0, 'Type I error .025' (already one-sided, encoded as alpha 1/40); 'The target accrual in Stage 1 is N=164 participants (82 per group). After 120 participants complete their 6-month visit we will conduct a comparative sample size re-estimation. We will not increase the sample size beyond 300 participants (150 per group).' s8.5-8.6: re-estimated stage-2 size from the conditional error function A(Z1) = 1 - Phi(sqrt(2) Z_alpha - Z1); DMC options 'Continue the trial without sample size modification', 'Continue the trial with an increase in sample size', 'Terminate the trial for futility'. s8.7: 'The inverse normal p-value combination function will be used... the t-test is used to determine the stage-wise p-values, p1 and p2... Z = w1 Phi^-1(1-p1) + w2 Phi^-1(1-p2) With weights at stage i: w_i = sqrt(n_i/(n1+n2))'. Cohorts: stage-wise t-tests, so patient-wise separation: stage 1 = the 164 participants targeted/enrolled before the adaptation (120 with complete 6-month data at the interim, the others still in follow-up; s8.8 '120/164'), stage 2 = additionally enrolled participants only; the 6-month endpoint is a per-participant fixed visit, so the stage-1 cut-off is prefixed. The data-flow and cut-off checks therefore pass. Encoded verdict-relevant gap: the weights are written in terms of the stage sample sizes n1, n2, and the stage-2 sample size is exactly the quantity re-estimated at the interim from Z1 (s8.5); the document does not say that n_i in s8.7 are planned values fixed before the interim (the planned total is the 164 of stage 1 and the stage-2 size is 'based on results of interim analyses', s4.1). We therefore encode the weight information fraction t = n1/(n1+n2) as chosen from interim data, with the two values fixed by the stated bounds (n1 = 164; no extension t = 1; maximum 300 total t = 164/300 = 41/75); intermediate values of n2 are also possible and are not enumerated by the document. The checker rejects interim-dependent weights. The conditional error function in s8.5 corresponds to equal weights w1 = w2 = 1/sqrt(2), which is not what s8.7 gives for 164 + (up to 136) and the document does not reconcile the two; a prespecified fixed t would be certified. Multiplicity: one primary hypothesis, no multiplicity adjustment stated (secondary endpoints not in the testing procedure). Result: not certifiable from public documents within the DSL's model, because the document does not state that the combination weights are fixed before the interim.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "data_dependent_weights"
+ ],
+ "protocol": {
+  "name": "hCT-MSC-ASD",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H: change in VABS-3 (Socialization+Communication)/2 at 6 months",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "interim_choice",
+    "options": [
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 41,
+      "den": 75
+     }
+    ]
+   }
+  },
+  "cohorts": [
+   "stage1_enrolled_164",
+   "stage2_additional"
+  ],
+  "interim_reads": [
+   "stage1_enrolled_164"
+  ],
+  "stage2_uses": [
+   "stage2_additional"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

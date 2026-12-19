@@ -1,0 +1,68 @@
+{
+ "origin": "published-trial",
+ "source": "ravandi2015valor",
+ "description": "VALOR (NCT01191801), overall survival, two-sided 0.05 (encoded one-sided 0.025). Source: the trial report (ravandi2015valor, Methods): 'A formal interim survival analysis was performed by the ISP after 173 events (approximately 50% of required events) according to predefined statistical procedures stipulated and evaluated by the DSMB. Based on this interim analysis, the DSMB could recommend: 1) study termination based on efficacy or futility; 2) continuation as planned; or 3) a 50% increase in planned OS event accrual (to 562 events)'; 'The independent statistic at stage 1 (prior to interim analysis) was combined with its independent increment at stage 2 (post-interim analysis) using prespecified weights of sqrt(187/375)', so t = 187/375. Data flow: the stage-2 increment includes deaths of patients randomised before the interim, whose data the interim read, so it is declared as stage2_statistic logrank_increments. Per magirr2016sample, 'the interim decision rules were pre-specified and, upon observing a promising hazard ratio after 173 events, the total required number of events was increased to 562' and 'the validity of this approach relies on the second-stage sample size being a function of the interim hazard ratio', so the decision is declared to use only the interim log-rank statistic (an assumption the certificate would list, not something the public documents prove). With this declaration the data-flow check passes (before the increments mode it failed with info_leak). Remaining obstacle: option 1 allows 'study termination based on efficacy' at the interim, a rejection outside the final combination test; its boundary is not given in the public documents, and the DSL does not model interim rejections, so interim_efficacy_stop is declared and the protocol is REJECTED. Not certifiable from public documents within the DSL's model; not a claim that the trial is invalid.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "interim_efficacy_stop_unsupported"
+ ],
+ "protocol": {
+  "name": "VALOR",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H: overall survival",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 187,
+     "den": 375
+    }
+   }
+  },
+  "cohorts": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "interim_reads": [
+   "randomised_before_IA"
+  ],
+  "stage2_uses": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "stage2_statistic": {
+   "type": "logrank_increments",
+   "decision_uses_only_interim_statistics": true
+  },
+  "interim_efficacy_stop": true
+ }
+}

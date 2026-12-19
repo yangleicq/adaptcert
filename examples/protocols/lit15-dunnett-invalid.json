@@ -1,0 +1,36 @@
+{
+ "origin": "literature-pattern",
+ "source": "dunnett1955multiple",
+ "description": "Invalid three-dose Dunnett design using unadjusted critical value d3 = 1.96 at k = 3, rho = 1/2, alpha = 0.025 (true 3-arm FWER ~0.062 > 0.025). Checker rejects with dunnett_budget_exceeded.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "dunnett_budget_exceeded"
+ ],
+ "protocol": {
+  "name": "Dunnett-3dose-invalid",
+  "alpha": { "num": 1, "den": 40 },
+  "hypotheses": [
+   { "name": "H1: dose 1 vs placebo", "stage1_cutoff": "prefixed" },
+   { "name": "H2: dose 2 vs placebo", "stage1_cutoff": "prefixed" },
+   { "name": "H3: dose 3 vs placebo", "stage1_cutoff": "prefixed" }
+  ],
+  "closure": {
+   "type": "dunnett",
+   "rho": { "num": 1, "den": 2 },
+   "critical_values": [
+    { "k": 1, "d": { "num": 197, "den": 100 } },
+    { "k": 2, "d": { "num": 222, "den": 100 } },
+    { "k": 3, "d": { "num": 196, "den": 100 } }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": { "type": "fixed", "t": { "num": 1, "den": 2 } }
+  },
+  "cohorts": ["stage1", "stage2"],
+  "interim_reads": ["stage1"],
+  "stage2_uses": ["stage2"],
+  "adaptations": ["drop_arms"],
+  "interim_efficacy_stop": false
+ }
+}

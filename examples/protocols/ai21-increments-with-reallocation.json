@@ -1,0 +1,90 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Unsupported: two survival comparisons with stage-wise log-rank increments and interim reallocation of the graph weights; the conditional-error argument for reallocation is only formalized for disjoint stage-2 cohorts.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "increments_reallocation_unsupported"
+ ],
+ "protocol": {
+  "name": "ai-increments-with-reallocation",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "dose A vs control: OS",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "dose B vs control: OS",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 2
+    },
+    {
+     "num": 1,
+     "den": 2
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "interim_reads": [
+   "randomised_before_IA"
+  ],
+  "stage2_uses": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "adaptations": [
+   "sample_size",
+   "reallocate"
+  ],
+  "stage2_statistic": {
+   "type": "logrank_increments",
+   "decision_uses_only_interim_statistics": true
+  }
+ }
+}

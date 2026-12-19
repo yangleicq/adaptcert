@@ -1,0 +1,64 @@
+{
+ "origin": "published-trial",
+ "source": "willow2024protocol",
+ "description": "WILLOW (NCT05162586; MS200569_0003, Phase 2, enpatoran/M5049 in SLE and CLE; Merck KGaA), Cohort B primary objective only (BICLA response at Week 24). Documents: Clinical Study Protocol Version 4.0, 23 May 2024 (s4.1, s4.3, s9.1, s9.2, s9.4.4) and Integrated Analysis Plan (SAP) Version 4.0 (s6.3, s14.2.1). Cohort A (MCP-Mod dose-response on CLASI-A, single stage, futility-only interim) is NOT encoded: it is not a two-stage combination design. Protocol s9.1: 'Each cohort has its own primary objective and the respective null hypothesis will be tested with a 1-sided alpha of 2.5% separately.' SAP s14.2.1: 'tested against the alternative hypothesis H1 of at least one of the active dose levels is superior to placebo at 0.025 alpha level' (one-sided 0.025, encoded as stated). Protocol s9.1: 'This global null hypothesis will be tested in a two-stage adaptive design where stage-wise test statistics are combined using a weighted inverse normal method (Lehmacher 1999). In Stage 1, participants are only assigned to study arm 1 (placebo only) and enpatoran 100 mg twice daily.' SAP s14.2.1: 'First part data and second part data will be analyzed separately to obtain 2 test statistics. Part 1 statistic Z1 and part 2 statistic Z2 will then be combined ... Z = w1 Z1 + w2 Z2, w1 = sqrt(60)/sqrt(340), w2 = sqrt(280)/sqrt(340)', so the pre-specified weights are fixed and t = w1^2 = 60/340 = 3/17 (w1^2 + w2^2 = 1). Z1 = Phi^-1(1 - p1) from Part 1 (about 60 participants, 100 mg BID : placebo 2:1, logistic regression); Z2 = Phi^-1(1 - p2) with p2 the smallest MCP-Mod p-value over the candidate models (a single, multiplicity-adjusted p-value for the one global null, so m = 1). Stage-1 cut-off: both statistics use each participant's own Week-24 BICLA response, a per-participant fixed visit, hence prefixed. Interim (s4.1, s9.4.4; SAP s6.3): 'Two interim analyses will be conducted after 60 participants in Cohort B Part 1 have completed at least 12 weeks of treatment or discontinued the study intervention prematurely. Participants enrolled in Cohort B after those 60 Cohort B Part 1 participants and prior to the data cut-off date (i.e., in Cohort B Part 2) will not be part of the analysis.' The interim also uses Cohort A participants and the ongoing Phase Ib study NCT04647708 (external to both stage statistics). It decides futility, 'adapt Cohort B Part 2 dose levels and randomization ratio', and sample size (up to 92 additional participants, total Cohort B <= 432): 'These adaptations will not apply to participants randomized in Cohort B Part 2 prior to the adaptation decision.' Part 1 (read at the interim) and Part 2 (all other Cohort B participants) are disjoint, so the data-flow check passes. Adaptation encoding: sample_size; allocation_ratio for the randomization-ratio and dose-level adaptation (e.g. to a 150 mg BID arm); drop_arms for dropping dose levels. All three are covered by the arbitrary interim rule of the model. The protocol does not reallocate conditional error or multiplicity weights at the interim, so reallocate is not declared. The Interim Analysis Plan (IAP) with decision rules is a separate document not posted, which does not change the verdict (adaptation rules are arbitrary in the model). Only one hypothesis is tested for Cohort B, so the closure is the trivial one-node graph and no intersection test is needed. Expected: certified within the DSL's model.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "WILLOW-CohortB",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H0: global null of no dose effect, BICLA response at Week 24 (Cohort B)",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 3,
+     "den": 17
+    }
+   }
+  },
+  "cohorts": [
+   "part1",
+   "part2",
+   "external_cohortA_phase1b"
+  ],
+  "interim_reads": [
+   "part1",
+   "external_cohortA_phase1b"
+  ],
+  "stage2_uses": [
+   "part2"
+  ],
+  "adaptations": [
+   "sample_size",
+   "drop_arms",
+   "allocation_ratio"
+  ]
+ }
+}

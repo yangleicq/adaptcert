@@ -1,0 +1,87 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Several defects at once: level 1, information fraction chosen from stage-1 data, pipeline patients (the stage-1 cohort feeds a stage-2 statistic) and an incomplete closure (no test of the {0,1} intersection).",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "alpha_out_of_range",
+  "data_dependent_weights",
+  "info_leak",
+  "closure_incomplete"
+ ],
+ "protocol": {
+  "name": "ai-many-violations",
+  "alpha": {
+   "num": 1,
+   "den": 1
+  },
+  "hypotheses": [
+   {
+    "name": "H1",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "explicit",
+   "intersections": [
+    {
+     "set": [
+      0
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      1
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "interim_choice",
+    "options": [
+     {
+      "num": 1,
+      "den": 4
+     },
+     {
+      "num": 3,
+      "den": 4
+     }
+    ]
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage1",
+   "stage2"
+  ],
+  "adaptations": [
+   "drop_arms",
+   "sample_size"
+  ]
+ }
+}

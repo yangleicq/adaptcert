@@ -1,0 +1,60 @@
+{
+ "origin": "published-trial",
+ "source": "maciteph2020protocol",
+ "description": "MACiTEPH (NCT04271475), primary hypothesis only: change in 6MWD to Week 28. Protocol 67896062CTP3001 Amendment 4 (posted on ClinicalTrials.gov NCT04271475): s9.1.3, s9.2, s9.4.5 and the 'Unblinded IA' paragraph: one-sided 0.025; inverse normal combination (Lehmacher 1999) with prespecified equal weights sqrt(0.5); group 1 = participants who provided data for the IA (including ongoing participants with partial 6MWD data), group 2 = all others 'irrespective of whether they were enrolled before or after the interim analysis', 'two non-overlapping groups'; IA at t = 72/144 = 0.50 for futility and unblinded SSRE up to 230 participants; no alpha spent on early stopping. Week 28 is a per-participant fixed cut-off, so the stage-1 cut-off is prefixed. Futility stopping is not an adaptation kind: it only removes rejections and is covered by every realization.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "MACiTEPH-primary",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H00: 6MWD change to Week 28",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "group1_at_IA",
+   "group2_not_at_IA"
+  ],
+  "interim_reads": [
+   "group1_at_IA"
+  ],
+  "stage2_uses": [
+   "group2_not_at_IA"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

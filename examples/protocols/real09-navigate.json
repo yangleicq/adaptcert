@@ -1,0 +1,79 @@
+{
+ "origin": "published-trial",
+ "source": "navigate2024protocol",
+ "description": "NAVIGATE (NCT04365868; GT-031, Phase 2b/3, belapectin/GR-MD-02 for prevention of esophageal varices in NASH cirrhosis; Galectin Therapeutics). Encoded design: the ORIGINAL seamless two-stage design of Protocol GT-031 (document date 09 August 2024), Synopsis, s3.1, s3.1.1, s3.1.2, s8.4.1. Stage 1 = Phase 2b (about 315 patients, placebo : 2 mg/kg LBM : 4 mg/kg LBM = 1:1:1; endpoint = new esophageal varices at Week 78). The interim analysis occurs 'after all planned patients in Phase 2b (Stage 1) have completed 78 weeks (18 months) of treatment' and may (1) select the optimal dose (2 or 4 mg/kg), (2) re-estimate the Stage-2 sample size, (3) re-evaluate the allocation ratio, (4) re-evaluate inclusion/exclusion criteria incl. CTP status, (5) terminate. Stage 2 = Phase 3 (new patients randomised 2:1 to the selected dose : placebo). Synopsis: 'Endpoints are applied independently to 2 groups of patients: patients who enter at the beginning of Phase 2b (Stage 1) ... and new patients randomized only into Phase 3'; s3.1.2: 'The multi-arm, multi-stage module (of the EAST software) with p-value combination method will be used for the adaptive design'; s8.4.1: 'the p-values obtained from both stages will be combined using the Inverse Normal method to ensure the overall type I error is protected at the nominal level regardless of the type of design modifications (including sample size adjustment) at an IA ... In order to reject the H10 to claim the selected optimal dose is superior to placebo at the end of the study, both H10 and H0 must be rejected at the pre-specified 1-sided alpha level' (H0 = global null over the two doses, H10/H20 = dose-vs-placebo hypotheses). Stage-1 cut-off: Week-78 per-patient endpoint, prefixed. Cohorts: stage 1 = Phase 2b patients (read at the IA), stage 2 statistic = new Phase 3 patients (an inference from the Synopsis sentence quoted above; the stage-wise statistic definitions are redacted), so the data-flow check passes. REDACTED / ABSENT in the public documents (black boxes in the posted PDF): the 1-sided alpha of the combination test, the information fraction at the IA ('6. Information fraction at the IA = [redacted]'), the combination weights, the number of Phase 3 patients, and the form of the intersection test for the global null H0 of the closed procedure (only 'p-value combination method' in EAST is stated; Bonferroni, Dunnett or Simes are all possible). Encoding choices: alpha 1/40 is the one-sided 0.025 stated in the SAP (general statistical conventions: 'one-sided tests at the level of 0.025'; SAP s6.5.3.3: 'control the overall Type I error at the one-sided 0.025 significance level'); t = 1/2 is a PLACEHOLDER because the information fraction is redacted, and it does not affect the verdict because the checker only requires 0 <= t <= 1; the explicit closure lists only the two individual hypotheses, the intersection {2 mg/kg, 4 mg/kg} having NO declared test in the public documents, so the checker reports closure_incomplete: this verdict means the closed procedure is not certifiable from the public documents within the DSL's model, not that the design is invalid. Sensitivity (run on a scratch copy, not committed): declaring the intersection as a Bonferroni-Holm test (as SAP s6.5.2.1 states for the two-dose comparison: 'the Step-Down Bonferroni Holm procedure will be used') with weights 1/2, 1/2 gives CERTIFIED. SUPERSESSION: the later SAP (document date 13 November 2024, s2.2, s7.2, s8) records that after FDA feedback of 06SEP2024 'the sponsor has decided to designate the pre-planned unblinded interim analysis (IA) as the primary analysis read out' and Stage 2 becomes an open-label extension; s7.2 'Unblinded Interim Analysis: Not Applicable'; the primary two-dose analysis there is the CMH test with Step-Down Bonferroni Holm at one-sided 0.025 on Phase 2b data alone, with no combination test. This file therefore encodes the protocol's pre-specified adaptive design, which the amended SAP no longer uses.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "closure_incomplete"
+ ],
+ "protocol": {
+  "name": "NAVIGATE-protocol-adaptive",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H10: new varices at Week 78, belapectin 2 mg/kg LBM vs placebo",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H20: new varices at Week 78, belapectin 4 mg/kg LBM vs placebo",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "explicit",
+   "intersections": [
+    {
+     "set": [
+      0
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      1
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "phase2b_stage1",
+   "phase3_new_patients_stage2"
+  ],
+  "interim_reads": [
+   "phase2b_stage1"
+  ],
+  "stage2_uses": [
+   "phase3_new_patients_stage2"
+  ],
+  "adaptations": [
+   "sample_size",
+   "drop_arms",
+   "allocation_ratio",
+   "enrich"
+  ]
+ }
+}

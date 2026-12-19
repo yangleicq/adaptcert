@@ -1,0 +1,91 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Valid: two-arm selection whose closure is declared explicitly as local weighted-Bonferroni tests (each elementary hypothesis at alpha, the {A,B} intersection at alpha/2 per arm), covering every nonempty intersection; interim arm dropping and sample size re-estimation with new stage-2 patients only.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "ai-valid-explicit-closure",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "arm A vs control",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "arm B vs control",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "explicit",
+   "intersections": [
+    {
+     "set": [
+      0
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      1
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      0,
+      1
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 2
+      },
+      {
+       "num": 1,
+       "den": 2
+      }
+     ]
+    }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "drop_arms",
+   "sample_size"
+  ]
+ }
+}

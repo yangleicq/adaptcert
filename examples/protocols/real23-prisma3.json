@@ -1,0 +1,50 @@
+{
+ "origin": "published-trial",
+ "source": "prisma3_2019sap",
+ "description": "PRISMA-3 (NCT03160521; Rovi Pharmaceuticals; Risperidone ISM 75 mg and 100 mg vs placebo in acute schizophrenia; Phase 3 multicenter randomized double-blind adaptive SSR trial; found via expanded ClinicalTrials.gov screen). Sources: Protocol ROV-RISP-2016-01 (Prot_000.pdf, pp. 62-68) and Statistical Analysis Plan (SAP_001.pdf, pp. 19, 51-53, 86). Level: SAP s8.1.1 applies Hommel to two-sided combined p-values at 5%; this conditional encoding uses upper-tail p-values at alpha = 1/40. Combination: Cui-Hung-Wang (CHW) weighted inverse-normal test combining disjoint Stage 1 (first 196 randomized patients evaluated at the unblinded interim analysis for sample-size re-estimation) and Stage 2 (remaining randomized patients) with pre-specified equal weights w1 = w2 = sqrt(0.5) (t = 1/2). Endpoint & cut-off: change from baseline to Day 85 in PANSS total score (MMRM fitted separately per stage), a per-subject fixed-time visit, so stage1_cutoff is prefixed. Multiplicity: two dose-vs-placebo hypotheses tested via Hommel's closed testing procedure (SAP p. 52, PROC MULTTEST HOMMEL); for m = 2 hypotheses Hommel and closed Simes agree on identical p-values. The certificate assumes PRDS for the combined upper-tail p-values, which holds in the normal model when the interim does not change the allocation ratio (shared placebo gives the same positive correlation in both stages), and does not cover the SAP's two-sided Hommel analysis. No interim efficacy stopping (futility/SSR only). Checker verdict: CERTIFIED via protocol_sound_invNormal_simes.",
+ "expected": "CERTIFIED",
+ "protocol": {
+  "name": "PRISMA-3-Risperidone-ISM",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1: PANSS Day 85, Risperidone ISM 75 mg vs placebo",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2: PANSS Day 85, Risperidone ISM 100 mg vs placebo",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "simes"
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1_interim_196_patients",
+   "stage2_remaining_patients"
+  ],
+  "interim_reads": [
+   "stage1_interim_196_patients"
+  ],
+  "stage2_uses": [
+   "stage2_remaining_patients"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "interim_efficacy_stop": false
+ }
+}

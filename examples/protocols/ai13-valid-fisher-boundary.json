@@ -1,0 +1,65 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Valid, near the boundary: Fisher test at alpha = 0.05 with exact level 0.04 + 0.009*log 3 = 0.04989 (margin about 1e-4).",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "ai-valid-fisher-boundary",
+  "alpha": {
+   "num": 1,
+   "den": 20
+  },
+  "hypotheses": [
+   {
+    "name": "H1",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "fisher",
+   "alpha1": {
+    "num": 1,
+    "den": 25
+   },
+   "alpha0": {
+    "num": 3,
+    "den": 25
+   },
+   "c": {
+    "num": 9,
+    "den": 1000
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

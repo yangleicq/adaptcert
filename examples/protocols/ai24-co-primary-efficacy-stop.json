@@ -1,0 +1,53 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Unsupported: the same co-primary design with an additional efficacy stop at the interim; interim rejections are not modelled.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "interim_efficacy_stop_unsupported"
+ ],
+ "protocol": {
+  "name": "ai-co-primary-efficacy-stop",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "combination vs mono A",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "combination vs mono B",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "co_primary"
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "sample_size"
+  ],
+  "interim_efficacy_stop": true
+ }
+}

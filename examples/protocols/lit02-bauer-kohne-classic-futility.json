@@ -1,0 +1,65 @@
+{
+ "origin": "literature-pattern",
+ "source": "bauer1994evaluation",
+ "description": "Bauer-Koehne with the classic wide futility bound alpha0 = 0.5 at level 0.05. The exact level alpha1 + c(log alpha0 - log alpha1) is about 0.049975, a margin of 2.5e-5; the checker's rational log upper bound (error about 2e-4 in log) still certifies it. Design pattern only; not a real trial SAP.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "bauer-kohne-classic",
+  "alpha": {
+   "num": 1,
+   "den": 20
+  },
+  "hypotheses": [
+   {
+    "name": "H1",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "fisher",
+   "alpha1": {
+    "num": 233,
+    "den": 10000
+   },
+   "alpha0": {
+    "num": 1,
+    "den": 2
+   },
+   "c": {
+    "num": 87,
+    "den": 10000
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "origin": "published-trial",
+ "source": "canstem303c2020sap",
+ "description": "CanStem303C (NCT02753127; BB608-303CRC; napabucasin + FOLFIRI vs FOLFIRI, previously treated metastatic colorectal cancer; Phase 3; sponsor Boston Biomedical, later Sumitomo Dainippon Pharma Oncology). Documents: Protocol Amendment 7.0 (25 October 2019) s9 and Appendix 'Procedure for adaptive design'; Statistical Analysis Plan Version 3.0 (15 December 2020) s4.3-s4.5. ENCODED SUB-FAMILY: only H10, overall survival in the General Population, as a single marginal hypothesis. The full SAP procedure is NOT expressible in the DSL, see 'Not encoded' below. Level: SAP s4.5.2: 'a small penalty for the IA (1-sided alpha of 0.0001) is introduced here and a null hypothesis will be rejected if the intersection p-values for all intersection hypotheses containing this particular null hypothesis are less than or equal to a 1-sided alpha = 0.0249' (penalty for 'the unblinded analysis of the efficacy data even though the IA were not to stop for efficacy'); encoded alpha = 249/10000. Combination: SAP s4.5.2: 'the weighted inverse-normal combination function', s1 = c2(p1,q1) = 1 - Phi(sqrt(w1) Phi^-1(1-p1) + sqrt(1-w1) Phi^-1(1-q1)), with 'pre-defined stage weights' w1 = 0.5 for H10 (Table 4 'Prespecified Stage Weights'), so t = 1/2. Interim: SAP s4.3: 'An interim analysis will be conducted when 425 deaths occur (50% of total number of 850 deaths) in the General Population for the purpose of decision rules of futility, population and hypothesis selection, and event count adjustment'; the event count of 425 is fixed in the SAP, so the stage-1 cut-off is prefixed. Adaptations: increase of the target number of events (to at most 434 events in the pSTAT3(+) subpopulation, a 'increased event number in the General Population might also be considered') and restriction to the pSTAT3(+) subpopulation (s4.4 'Continue the study in the pSTAT3(+) Subpopulation only; stop treatment of pSTAT3(-) patients'), the event-count rule being conditional-power based and deliberately not disclosed ('will not be described here in the SAP'). Data flow: SAP s4.5.2: 'The stage-wise p-values for the primary endpoint (OS) will be obtained from the increments of the log-rank test statistics using the general approach developed in Shen and Cai [2003] and Wassmer [2006]', Z*_21 = (sqrt(k21) Z21 - sqrt(k11) Z11)/sqrt(k21 - k11), with Z11, Z21 the log-rank statistics at IA and FA over the General Population and k11, k21 the numbers of events. The stage-2 increment therefore contains deaths after the IA of patients randomised before the IA, whose stage-1 data the interim read; it is declared as stage2_statistic logrank_increments. The SAP's justification is the independent-increments property of the log-rank process ('The two stage-wise test statistics are independent of each other under the null hypothesis'), which holds only if the interim decision depends on the data through the interim log-rank statistics alone (bauer2004modification; magirr2016sample). Protocol Amendment 7.0 s13.5 (p. 72): 'The event count adjustment rule will be defined by identifying an optimal balance between the competing goals of increasing conditional power and reducing the number of events. The event count adjustment may also consider other factors including potential clinical benefits and operational feasibility', and the population selection uses the pSTAT3(+) hazard ratio, which is not the interim statistic of the encoded H10. So the decision is declared NOT to use only the interim statistics and the checker rejects with increments_decision_reads_data (before the increments mode it reported info_leak). This is not a claim that the trial is invalid. NOT ENCODED (DSL limitations, each a finding): (a) multiplicity is 'a Hochberg-based gatekeeping procedure' on 8 hypotheses (OS, PFS, DCR, ORR in the General and pSTAT3(+) populations) via 'regular and truncated Hochberg tests' with truncation parameter 0.8, a 'closed family [that] contains 2^8 - 1 = 255 intersections' whose local p-values are p(I) = min(2 s(i), s(j)) (same family) or 2 min(s_i/(1+gamma), s_j/(1-gamma)) (different families): Hochberg-type intersection tests are not weighted-Bonferroni, so neither a graph nor an explicit closure represents them (singleton H10 alone is a marginal test, not the SAP rejection rule, which also needs every intersection containing H10, e.g. the Hochberg test of {H10,H20}, to be rejected); (b) H20, OS in the pSTAT3(+) subpopulation, is a THREE-stage combination c3(p2,q2,r2) with weights w2 = 0.5, v2 = 0.95 and a stage-3 subset of patients with older specimens, beyond the two-stage DSL; (c) 'if the IA outcome will be the treatment effect is evaluated only in the pSTAT3(+) Subpopulation ... the corresponding Stage 2 p-values (q1, q3, q5 and q7) will be set to 1'. The data-flow verdict (increments_decision_reads_data) does not depend on the closure and holds for every hypothesis in the SAP.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "increments_decision_reads_data"
+ ],
+ "protocol": {
+  "name": "CanStem303C-OS-general",
+  "alpha": {
+   "num": 249,
+   "den": 10000
+  },
+  "hypotheses": [
+   {
+    "name": "H10: OS, General Population",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "interim_reads": [
+   "randomised_before_IA"
+  ],
+  "stage2_uses": [
+   "randomised_before_IA",
+   "randomised_after_IA"
+  ],
+  "adaptations": [
+   "sample_size",
+   "enrich"
+  ],
+  "stage2_statistic": {
+   "type": "logrank_increments",
+   "decision_uses_only_interim_statistics": false
+  }
+ }
+}

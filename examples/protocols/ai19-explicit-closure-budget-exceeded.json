@@ -1,0 +1,92 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Explicit closure covering every nonempty intersection, but the {A,B} intersection is tested with weights 3/4 and 3/4 (sum 3/2 > 1), so its conditional error budget exceeds alpha.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "closure_budget_exceeded"
+ ],
+ "protocol": {
+  "name": "ai-explicit-closure-over-budget",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "arm A vs control",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "arm B vs control",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "explicit",
+   "intersections": [
+    {
+     "set": [
+      0
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      1
+     ],
+     "weights": [
+      {
+       "num": 1,
+       "den": 1
+      }
+     ]
+    },
+    {
+     "set": [
+      0,
+      1
+     ],
+     "weights": [
+      {
+       "num": 3,
+       "den": 4
+      },
+      {
+       "num": 3,
+       "den": 4
+      }
+     ]
+    }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "drop_arms"
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "origin": "literature-pattern",
+ "source": "dunnett1955multiple",
+ "description": "Valid three-dose adaptive inverse-normal design with equicorrelated Dunnett closed testing (rho = 1/2, equal allocation vs shared placebo, one-sided alpha = 0.025, critical values d1 = 1.97, d2 = 2.22, d3 = 2.36). Verified via Dunnett.dunnettUpperBound <= 1/40 for k = 1, 2, 3 and protocol_sound_invNormal_dunnett.",
+ "expected": "CERTIFIED",
+ "protocol": {
+  "name": "Dunnett-3dose-valid",
+  "alpha": { "num": 1, "den": 40 },
+  "hypotheses": [
+   { "name": "H1: dose 1 vs placebo", "stage1_cutoff": "prefixed" },
+   { "name": "H2: dose 2 vs placebo", "stage1_cutoff": "prefixed" },
+   { "name": "H3: dose 3 vs placebo", "stage1_cutoff": "prefixed" }
+  ],
+  "closure": {
+   "type": "dunnett",
+   "rho": { "num": 1, "den": 2 },
+   "critical_values": [
+    { "k": 1, "d": { "num": 197, "den": 100 } },
+    { "k": 2, "d": { "num": 222, "den": 100 } },
+    { "k": 3, "d": { "num": 236, "den": 100 } }
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": { "type": "fixed", "t": { "num": 1, "den": 2 } }
+  },
+  "cohorts": ["stage1", "stage2"],
+  "interim_reads": ["stage1"],
+  "stage2_uses": ["stage2"],
+  "adaptations": ["drop_arms"],
+  "interim_efficacy_stop": false
+ }
+}

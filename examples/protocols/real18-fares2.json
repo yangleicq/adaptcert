@@ -1,0 +1,82 @@
+{
+ "origin": "published-trial",
+ "source": "fares2_2024sap",
+ "description": "FARES-II / LEX-211 (NCT05523297; Octapharma; 4F-PCC vs frozen plasma in cardiac surgery; Phase 3; found via EuropePMC literature sweep, missed by original CT.gov registry queries). Sources: Clinical Study Protocol (Prot_002.pdf) and Statistical Analysis Plan Version 5.0 (28 Oct 2024, SAP_003.pdf), s7.4 and s10.2. Level: one-sided 2.5% (alpha = 1/40). Combination: SAP s7.4 and s10.2 'inverse normal combination test statistic with equal weights given by (Phi^-1(1 - p1) + Phi^-1(1 - p2))/sqrt(2), where p1 and p2 denote the p-values for testing the non-inferiority null hypothesis for the first and the second stage of the trial, respectively' (t = 1/2). Interim: SAP s7.4 'The study cannot be stopped for efficacy at the interim analysis'; unblinded SSR based on conditional power (minimum 210 evaluable, maximum 1250 including dropouts in stage 2) and optional futility stop. Cohorts: disjoint first-stage and second-stage patients; fixed per-patient haemostatic response cut-off (prefixed). Multiplicity: SAP s10.2 fixed-sequence hierarchy at full one-sided 2.5%: non-inferiority (H0: p(PCC) <= p(FP) - 0.10) followed by superiority (H0: p(PCC) <= p(FP)) only if non-inferiority is demonstrated. Verdict: CERTIFIED.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "FARES-II",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1: Non-inferiority of 4F-PCC vs FP (haemostatic response)",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2: Superiority of 4F-PCC vs FP (haemostatic response)",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 1
+    },
+    {
+     "num": 0,
+     "den": 1
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1_patients",
+   "stage2_patients"
+  ],
+  "interim_reads": [
+   "stage1_patients"
+  ],
+  "stage2_uses": [
+   "stage2_patients"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

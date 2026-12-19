@@ -1,0 +1,1236 @@
+\ifdefined\pdftexversion\pdfoutput=1\fi % arXiv (pdflatex): PDF mode; skipped under tectonic
+% AdaptCert preprint. Build: cd paper && tectonic main.tex; arXiv bundle: ./make_arxiv.sh
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage[authoryear,round]{natbib}
+\emergencystretch=3em
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+
+\hypersetup{
+  pdftitle={Machine-Checked Type I Error Control: Bounding Decision Uncertainty in Adaptive Clinical Trial Designs},
+  pdfauthor={Lei Yang, Fei Jiang, Yi Wang, Tianyu Ding}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newtheorem{theorem}{Theorem}
+\newcommand{\screenDocs}{3,143}
+
+\title{Machine-Checked Type~I Error Control: Bounding Decision Uncertainty in Adaptive Clinical
+Trial Designs}
+\author{Lei Yang\thanks{Corresponding author: \href{mailto:yangleicq@gmail.com}{yangleicq@gmail.com}}
+  \quad Fei Jiang \quad Yi Wang \quad Tianyu Ding \\[0.5ex]
+  \normalsize Independent Researchers}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Confirmatory adaptive clinical trials must keep the type~I error rate, the probability that
+chance alone produces a false claim of efficacy, at most a prespecified level $\alpha$; this bound
+is the trial's guarantee on the uncertainty of its conclusion. Adaptive designs put the bound at
+risk, because interim decisions react to the same data the bound describes, and the conditions
+that preserve it are checked by hand. We present \code{AdaptCert}, a Lean~4 formalization of
+adaptive clinical trial theory that uses only Lean's standard axioms. It proves the
+M\"uller--Sch\"afer conditional error principle,
+inverse-normal and Bauer--K\"ohne Fisher combination tests, two-stage group-sequential stopping,
+and strong family-wise error rate (FWER) control for adaptive closed testing (weighted Bonferroni,
+graphical, and co-primary procedures, plus Simes and Dunnett under their respective dependence
+assumptions). Machine-checked counterexamples show that data-dependent weights,
+reuse of stage-1 patients, design-dependent stage-1 cut-offs and omitted intersection tests can
+each inflate the error. On these proofs we build \code{adaptcert-check}, which tests a structured
+protocol description against the theorems' conditions; each certificate names the theorems it
+rests on and lists the remaining modeling assumptions, and each rejection names the failed
+condition. We applied it to three trials from the literature
+and to 15 of 41 adaptive trials found by screening \screenDocs{} protocols and statistical
+analysis plans posted on ClinicalTrials.gov. Of these 18 trials, 13 had a certified encoding:
+seven directly from posted parameters and six with additional assumptions, reconstructed
+parameters or restricted scope. Rejections
+named specific gaps such as data-dependent weights (IMPACT), a design-dependent follow-up cut-off
+(MACiTEPH secondaries) and missing intersection tests (TAPPAS, NAVIGATE). A certificate turns the
+claim that an adaptive design keeps the false-positive probability at most $\alpha$ into a
+machine-checked theorem and states the conditions under which it holds.
+\end{abstract}
+
+\noindent\textbf{Keywords:} adaptive clinical trials; uncertainty quantification; type~I error
+control; closed testing; formal verification; Lean~4
+
+\section{Introduction}\label{sec:intro}
+
+Adaptive clinical trials allow pre-planned or unplanned modifications to an ongoing confirmatory
+study based on interim data: increasing sample size after an unblinded variance or effect-size
+check \citep{cui1999modification,lehmacher1999adaptive}, dropping inferior treatment arms in a
+seamless phase~II/III trial \citep{posch2005testing,bretz2006confirmatory}, enriching a biomarker
+subpopulation \citep{brannath2009confirmatory}, or reallocating $\alpha$ across remaining
+hypotheses \citep{klinglmueller2014adaptive}. Regulatory authorities emphasize that such
+adaptations are acceptable in confirmatory trials only when the overall type~I error rate (or
+strong family-wise error rate, FWER, across multiple hypotheses) is strictly controlled \citep{fda2019adaptive,ema2007reflection,ich1998e9}.
+
+Why does this need formal verification? A \emph{static} graphical multiplicity
+procedure \citep{bretz2009graphical} is valid when its initial weights are nonnegative and sum to
+at most one and each hypothesis passes on at most all of its weight to the others; checking this
+takes a few lines of arithmetic. By contrast,
+type~I error control in an \emph{adaptive} trial is fundamentally an information-flow and
+conditional-probability problem. Seemingly minor mistakes silently inflate the type~I error rate:
+\begin{itemize}
+  \item weighting stage-2 data by the \emph{adapted} sample size rather than pre-specified weights;
+  \item violating conditional super-uniformity (\emph{$p$-clud}) of stage-2 $p$-values given
+  stage-1 data, for example through correlated surrogate or pipeline-patient information in
+  survival trials \citep{bauer2004modification,jenkins2011adaptive};
+  \item dropping treatment arms or subgroups at interim while omitting their intersection
+  hypotheses from the closed-testing procedure; or
+  \item peeking at stage-1 data and re-testing at an unadjusted nominal level.
+\end{itemize}
+Reviewing these invariants by reading prose statistical analysis plans (SAPs) is error-prone, and
+Monte Carlo simulation cannot
+prove type~I error control across all nuisance parameters and adaptation rules.
+
+Industries in which an error is expensive, hard to detect and impossible to undo after release
+have adopted formal verification for this reason \citep{woodcock2009formal}: processor arithmetic
+\citep{harrison2003intel,kaivola2009replacing}, avionics certified under DO-333
+\citep{souyris2009avionics,rtca2011do333}, operating-system kernels, compilers and cryptographic
+libraries \citep{klein2009sel4,leroy2009compcert,zinzindohoue2017hacl,erbsen2019fiat}, and
+distributed cloud protocols \citep{newcombe2015aws}. Confirmatory clinical trial design shares the
+high cost of error. A trial takes years, exposes
+participants to an experimental treatment, and provides evidence for regulatory decisions that
+affect large patient populations; type~I error control is one of the conditions that evidence must
+meet. An error in the design can make that evidence unreliable, is rarely visible in the reported
+results, and once the data are unblinded cannot be corrected without a new study.
+
+Mathematics now relies on the same kind of checking: in 2026, machine-checked proofs of Fermat's
+Last Theorem and of the Riemann hypothesis were completed in Lean~4, the proof assistant
+\code{AdaptCert} is built on \citep{anthropic2026flt,alpoge2026rh,sutherland2026rh,moskowitz2026rh}.
+AI tools now make new adaptive
+designs cheap to propose, while expert review capacity grows slowly; machine-checked proof scales
+with the rate of invention because the checker, not the reviewer, reads every step. Reviewers
+can then concentrate on whether the model fits the trial.
+
+Our thesis is that \emph{within a formal model of the trial, verification rules out an entire
+class of errors (procedure logic and multiplicity) and makes every remaining assumption explicit
+and auditable.} Correspondence between the real trial and the formal model is stated explicitly as
+one of the listed assumptions.
+Section~\ref{sec:intro-reviewer} explains what this means in practice for a regulatory reviewer.
+
+We present \code{AdaptCert}, a Lean~4 formalization that puts confirmatory adaptive trial theory on
+a machine-checked foundation. Our contributions are:
+\begin{enumerate}
+  \item \textbf{Markov-kernel formalization of two-stage adaptive trials.} We model the law of
+  the stage-2 data as a Markov kernel, a probability distribution that depends on the stage-1
+  outcome. Any adaptation that is a measurable function of the stage-1 data is then captured by
+  composing the stage-1 law with this kernel in Lean's mathematical library, Mathlib
+  (Section~\ref{sec:background}).
+  \item \textbf{Machine-checked core theorems.} We prove the M\"uller--Sch\"afer Conditional Error
+  Principle (\code{condError\_le}), the exact null law of the inverse-normal combination test under
+  arbitrary adaptation (\code{invNormal\_law}), and the Bauer--K\"ohne bound for Fisher's
+  combination test with early stopping (\code{bauerKoehne\_le}). We also derive \emph{$p$-clud}
+  from an information-flow model (\code{condSuperUniform\_of\_design}) and prove strong FWER
+  control for adaptive closed testing (\code{adaptive\_closed\_fwer\_le}) and adaptive graphical
+  designs (\code{adaptive\_graph\_fwer\_le}), alongside two-stage group-sequential, closed Simes,
+  and closed Dunnett extensions. Machine-checked counterexamples show that reusing stage-1
+  patients, choosing combination weights at the interim, omitting the adjusted intersection test,
+  and using a design-dependent stage-1 cut-off can each inflate the error.
+  \item \textbf{Composition with graphical multiplicity and data-generating-process (DGP)
+  certification.} We formalize a
+  graphical multiplicity layer (including exact order independence \code{remove\_comm} and strong
+  FWER control \code{fwer\_le}) and compose it with \code{dgptype} \citep{yang2026dgptype} to
+  discharge distributional null assumptions.
+  \item \textbf{A verified protocol checker.} \code{adaptcert-check} automatically checks a
+  structured protocol description (cohort-level data flow, weight specification, intersection
+  tests, adaptation kinds, and interim boundaries). Its soundness theorems hold for every
+  statistical trial model (realization) compatible with the protocol's declared structure, so the
+  proof consumes every check apart from two well-formedness conditions and one scope restriction
+  (Section~\ref{sec:checker}). Every certificate lists the remaining modeling assumptions; every
+  rejection names the failed condition and the theorem behind it.
+\end{enumerate}
+
+\subsection{What formal verification offers a regulatory reviewer}\label{sec:intro-reviewer}
+
+A sponsor usually supports a claim of type~I error control for an adaptive design with three kinds
+of evidence: a citation to a published method, such as the inverse-normal combination test;
+simulations of the design under selected scenarios; and the reviewer's own reading of the protocol
+and statistical analysis plan. Each leaves a gap. A published theorem applies only if the design
+meets its conditions, and checking that match is done by hand. Simulation reports the error rate in
+the scenarios that were run, not in those that were not. Reading a long prose document for subtle
+conditions, such as which patients' data the interim analysis saw or whether the combination
+weights were fixed in advance, is slow and easy to get wrong. The draft ICH~E20 guideline makes
+these conditions explicit: ``Type~I error probability control requires the pre-specification of
+criteria for early efficacy stopping or rules for combining evidence across stages''
+\citep{ich2025e20}.
+
+Formal verification does three things for a reviewer, none of which requires reading a proof.
+
+\begin{enumerate}
+  \item \textbf{The argument is checked by a computer, step by step.} The statement ``the type~I
+  error rate is at most~$\alpha$'' is proved in Lean, a proof assistant that accepts a proof only if
+  every step follows from the previous ones. The reviewer does not need to trust the authors'
+  derivation, only a small and widely used checking program. This is the assurance a reviewer
+  needs: confidence that a result is correct which does not depend on re-deriving its proof.
+  \item \textbf{It covers every case, not a sample.} The unconditional bound holds for every
+  interim decision rule the protocol permits, every value of the nuisance parameters within the
+  null model, and every combination of true and false null hypotheses. This complements
+  simulation rather than replacing it: simulation remains the tool for power, expected sample size
+  and other operating characteristics.
+  \item \textbf{The protocol is checked against the theorem's conditions, and what is left over is
+  listed.} \code{adaptcert-check} reads a structured description of the protocol and checks the
+  conditions the proofs need: separate patient cohorts for each stage, combination weights and
+  follow-up cut-offs fixed before the interim, and a test for every intersection hypothesis. A
+  \code{CERTIFIED} verdict lists the theorems used and the assumptions the checker relies on but
+  cannot check. A \code{REJECTED} verdict names the condition that fails. For the main failures
+  (data-dependent weights, reuse of stage-1 patients, design-dependent cut-offs and omitted
+  intersection hypotheses) we give machine-checked examples in which the type~I error exceeds
+  $\alpha$.
+\end{enumerate}
+
+For example, the IMPACT protocol (Section~\ref{sec:eval}) defines its inverse-normal weights in
+terms of the re-estimated stage-2 sample size, while its own conditional error function assumes
+equal weights. The checker flags the data-dependent weights, an inconsistency that is easy to miss
+in a long document. A rejection identifies what the posted documents lack for certification.
+
+Table~\ref{tab:reviewer} summarizes the division of labor. Formal verification moves the
+reviewer's effort from re-deriving and cross-checking the statistical argument to judging a short,
+explicit list of assumptions.
+
+\begin{table}[!tbp]
+\centering
+\small
+\begin{tabular}{*{3}{>{\raggedright\arraybackslash}p{4.6cm}}}
+\toprule
+Reviewer question & Answered by \code{AdaptCert} & Still the reviewer's judgment \\
+\midrule
+Does the adaptive procedure keep the type~I error rate or FWER at most~$\alpha$ for every
+adaptation the protocol allows? &
+Proved, for designs within scope, when the verdict is \code{CERTIFIED}. &
+None for the procedure itself, except the interim conditional-error computation when weights are
+reallocated. \\
+Did the interim analysis see only stage-1 data, with stage-2 patients kept separate? &
+Checked against the data flow the protocol declares. &
+Whether the trial was conducted as declared. \\
+Were weights, cut-offs and intersection tests fixed before the interim? &
+Checked against the encoded declaration. &
+Whether the encoding matches the protocol documents. \\
+Are the stage-wise $p$-values valid under the null hypothesis? &
+Assumed, and listed in the verdict. &
+Test and model assumptions, for example normal approximations and log-rank increments. \\
+Operational bias, missing data, analysis software &
+Outside the model, and listed in the verdict. &
+Conventional review. \\
+Group-sequential efficacy stopping at the interim &
+Proved for two-stage inverse-normal designs with explicit boundaries; $K \ge 3$ stages remain future work (Section~\ref{sec:planned}). &
+Whether boundaries match the charter; conventional review for $K \ge 3$ stages. \\
+\bottomrule
+\end{tabular}
+\caption{What a certified verdict establishes and what remains for regulatory
+review.}\label{tab:reviewer}
+\end{table}
+
+\section{Background: Regulatory Adaptive Designs}\label{sec:background}
+
+In a two-stage adaptive trial, stage~1 produces data $\omega_1 \in \Omega_1$ with law $\mu_1$.
+Based on $\omega_1$, the trial may adapt stage~2 (changing sample size, dropping arms, enriching a
+subgroup, or revising the test statistic), inducing a stage-2 law $\kappa(\omega_1, \cdot)$ on
+$\Omega_2$. Under the null hypothesis $H_0$:
+\begin{itemize}
+  \item \textbf{Conditional super-uniformity (\emph{$p$-clud}).} A stage-2 $p$-value
+  $p_2(\omega_1, \omega_2)$ satisfies the \emph{$p$-clud} condition \citep{brannath2002recursive} if
+  $\mathbb{P}(p_2 \le u \mid \omega_1) \le u$ for every stage-1 outcome $\omega_1$ and
+  $u \in [0, 1]$ (in Lean, $\le \max(u, 0)$ for all real $u$).
+  \item \textbf{Conditional Error Principle.} \citet{muller2004general} observed that if a
+  pre-planned test has conditional type~I error function $A(\omega_1) \in [0, 1]$ with
+  $\mathbb{E}[A] \le \alpha$, then replacing stage~2 by \emph{any} $\omega_1$-adapted test
+  $\phi_2$ whose conditional type~I error satisfies $\mathbb{E}[\phi_2 \mid \omega_1] \le A(\omega_1)$
+  preserves unconditional type~I error $\le \alpha$.
+  \item \textbf{Combination tests.} Fisher's product test \citep{bauer1994evaluation} and the
+  inverse-normal / Cui--Hung--Wang test \citep{cui1999modification,lehmacher1999adaptive} combine
+  the stage-1 $p$-value $p_1(\omega_1)$ and the stage-2 $p$-value $p_2$ via pre-specified weights
+  $w_1, w_2$; each reduces to a stage-1-determined
+  stage-2 rejection threshold $p_2 \le \tau(\omega_1)$ with $\mathbb{E}[\tau] \le \alpha$.
+  \item \textbf{Adaptive closed testing and graphical reallocation.} For $m$ hypotheses
+  $H_1,\dots,H_m$, the closed-testing principle \citep{marcus1976closed} rejects $H_i$ iff every
+  intersection $H_J$ ($i \in J$) is rejected by a valid level-$\alpha$ local test. Combining
+  closed testing with the Conditional Error Principle yields strong FWER control under adaptive arm
+  selection \citep{posch2005testing,bretz2006confirmatory}, population enrichment
+  \citep{brannath2009confirmatory}, and data-dependent reallocation of conditional error on a
+  multiplicity graph \citep{klinglmueller2014adaptive}.
+\end{itemize}
+
+\section{Lean~4 Formalization}\label{sec:lean}
+
+Table~\ref{tab:theorems} summarizes the theorems proved in \code{lean/AdaptCert/}. Every theorem
+is audited by \code{AxiomAudit.lean} and depends only on Lean's three standard mathematical axioms
+(\code{propext}, \code{Classical.choice}, \code{Quot.sound}), with zero \code{sorry} placeholders
+(no unproven steps). Figure~\ref{fig:modules} shows how the modules build on one another: the
+conditional error principle and the graphical multiplicity layer are proved once, adaptive closed
+testing builds on both, and the closed Simes and Dunnett procedures reuse its closure lemma
+instead of repeating the argument.
+
+\begin{figure}[!tbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  mod/.style={draw, rounded corners, align=center, font=\small, inner sep=3pt,
+    text width=3.0cm, minimum height=0.95cm},
+  found/.style={mod, fill=blue!5},
+  meth/.style={mod, fill=green!5},
+  cex/.style={mod, fill=red!5},
+  dep/.style={->},
+  wit/.style={->, dashed}
+]
+  \newcommand{\modname}[1]{\\[-1pt]{\scriptsize\code{#1}}}
+  % columns 0, 4.2, 8.4, 12.7 cm; rows 1.25 cm apart
+  \node[found] (G)  at (0,0)      {Graphical multiplicity\modname{Graph, Bretz, Soundness}};
+  \node[meth]  (PC) at (0,-1.875) {\emph{$p$-clud} from the design\modname{PClud}};
+  \node[found] (C)  at (0,-3.75)  {Conditional\\error principle\modname{ConditionalError}};
+  \node[meth]  (IN) at (4.2,0)    {Inverse normal\modname{InverseNormal}};
+  \node[meth]  (AC) at (4.2,-3.75){Adaptive closed testing\modname{AdaptiveClosure}};
+  \node[cex]   (CX) at (4.2,-5)   {Counterexamples\modname{Counterexamples}};
+  \node[meth]  (FI) at (4.2,-6.25){Fisher / Bauer--K\"ohne\modname{Fisher}};
+  \node[meth]  (GS) at (8.4,0)    {Group sequential\modname{GroupSeq}};
+  \node[meth]  (DU) at (8.4,-1.25){Closed Dunnett\modname{Dunnett}};
+  \node[meth]  (SI) at (8.4,-2.5) {Closed Simes (PRDS)\modname{Simes}};
+  \node[mod, fill=orange!8, text width=3.3cm, minimum height=7.2cm] (P) at (12.7,-3.125)
+    {\textbf{Protocol checker}\modname{Protocol}\\[4pt]{\scriptsize\code{checkProtocol\_eq\_nil\_iff}}\\{\scriptsize\code{protocol\_sound\_*}}};
+
+  \draw[dep] (G) -- (PC);
+  \draw[dep] (C) -- (PC);
+  \draw[dep] (G.south east) -- (AC.north west);
+  \draw[dep] (C) -- (AC);
+  \draw[dep] (C.south east) -- (CX.west);
+  \draw[dep] (C.south) |- (FI.west);
+  \draw[dep] (AC) -- (CX);
+  \draw[dep] (AC.north east) -- (DU.south west);
+  \draw[dep] (AC.east) -- (SI.west);
+  \draw[dep] (IN) -- (GS);
+  \draw[dep] (GS) -- (DU);
+
+  \draw[dep] (GS) -- (GS -| P.west);
+  \draw[dep] (DU) -- (DU -| P.west);
+  \draw[dep] (SI) -- (SI -| P.west);
+  \draw[dep] (AC) -- (AC -| P.west);
+  \draw[wit] (CX) -- node[above, font=\scriptsize, pos=0.62] {cited as violation witnesses} (CX -| P.west);
+  \draw[dep] (FI) -- (FI -| P.west);
+  \draw[dep] (IN.north) -- ++(0,0.3) -| ([xshift=-0.6cm]P.north);
+  \draw[dep] (G.north) -- ++(0,0.55) -| ([xshift=0.6cm]P.north);
+\end{tikzpicture}
+\caption{Proof dependencies between the \code{AdaptCert} modules. An arrow $A \to B$ means that a
+proof in $B$ uses a result of $A$; the dashed arrow marks counterexamples that the checker names to
+justify a rejection without using them in a proof. \code{Bridge} (composition with
+\code{dgptype}) and the command-line front end are omitted.}\label{fig:modules}
+\end{figure}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}l>{\raggedright\arraybackslash}p{7.5cm}@{}}
+\caption{Machine-checked theorems in \code{AdaptCert} (zero \code{sorry}; standard Lean axioms only).}\label{tab:theorems}\\
+\toprule
+Theorem & Module & Statement \\
+\midrule
+\endfirsthead
+\toprule
+Theorem & Module & Statement \\
+\midrule
+\endhead
+\code{condError\_le} & \code{ConditionalError} & M\"uller--Sch\"afer Conditional Error Principle for any stage-2 kernel $\kappa$. \\
+\code{combTest\_le} & \code{ConditionalError} & Threshold combination-test soundness under \code{CondSuperUniform} (\emph{$p$-clud}). \\
+\code{naive\_retest\_inflates} & \code{ConditionalError} & Naive two-stage re-testing has exact error $2\alpha - \alpha^2 > \alpha$ for $0<\alpha<1$. \\
+\code{invNormal\_law}, \code{invNormal\_exact} & \code{InverseNormal} & For stage-wise $z$-statistics $Z_1, Z_2$ and constant weights $w_1^2+w_2^2=1$, $w_1Z_1+w_2Z_2 \sim N(0,1)$ exactly under any adaptive stage-2 kernel with conditionally standard normal $Z_2$; independence is derived. \\
+\code{bauerKoehne\_le} & \code{Fisher} & Fisher combination with early stopping ($0<c\le\alpha_1<\alpha_0\le1$): error $\le \alpha_1 + c(\log\alpha_0-\log\alpha_1)$. \\
+\code{condSuperUniform\_of\_design} & \code{PClud} & \emph{$p$-clud} derived when stage-2 data depend on stage~1 only through the chosen design. \\
+\code{pipeline\_inflates} & \code{PClud} & Reusing stage-1 patients in stage~2 breaks \emph{$p$-clud} and doubles the error while the conditional error budget holds. \\
+\code{dataDependentWeights\_inflates} & \code{Counterexamples} & Interim choice of combination weights: \emph{$p$-clud} holds, budget fails, error $2\alpha-\alpha^2$. \\
+\code{omitClosure\_fwer\_inflates} & \code{Counterexamples} & Omitting the Bonferroni-adjusted intersection after arm selection: FWER $2\alpha-\alpha^2$. \\
+\code{adaptive\_closed\_fwer\_le} & \code{AdaptiveClosure} & Strong FWER $\le \alpha$ for adaptive closed testing (arm dropping / enrichment). \\
+\code{graph\_run\_closed} & \code{AdaptiveClosure} & On a certified graph, each shortcut rejection using ordinary $p$-values is also a closed weighted-Bonferroni rejection. \\
+\code{preCondError\_lintegral\_le}, \code{adaptive\_graph\_fwer\_le} & \code{AdaptiveClosure} & Conditional error budget computed from a \code{Certified} pre-planned graph integrates to $\le\alpha$; any adaptation respecting it keeps strong FWER $\le \alpha$. \\
+\code{log\_le\_logUpper} & \code{Protocol} & Decidable rational upper bound on $\log x$ ($x \ge 1$) used for the Fisher budget. \\
+\code{checkProtocol\_eq\_nil\_iff} & \code{Protocol} & The checker accepts exactly the protocols meeting its declarative specification. \\
+\code{protocol\_sound\_invNormal}, \code{protocol\_sound\_fisher} & \code{Protocol} & Every accepted protocol controls strong FWER at its level in every realization admitted by its declared structure. \\
+\code{flow\_check\_necessary}, \code{cutoff\_check\_necessary} & \code{Protocol} & A protocol failing only the information-flow check, and one failing only the stage-1 cut-off check, each have a realization with type~I error above its level. \\
+\code{incr\_joint\_law} & \code{Protocol} & If for every fixed design the stage-2 increment is independent of the interim statistic $S$ and the decision is $g(S)$ (countable design space), the pair $(S, \text{increment})$ keeps the product law. \\
+\code{localTest\_subset\_bonf} & \code{Protocol} & The co-primary local test lies inside a weighted-Bonferroni test with budget~1, so intersection--union claims are closed tests. \\
+\code{gs\_prob\_le\_gsUpperBound}, \code{invNormal\_gs\_le}, \code{protocol\_sound\_invNormal\_gs} & \code{GroupSeq}, \code{Protocol} & Verified rational upper bound on $P(Z_1 \ge c_1 \lor \sqrt{t}Z_1 + \sqrt{1-t}Z_2 \ge c_2)$ and strong FWER control for two-stage group-sequential inverse-normal designs. \\
+\code{simes\_le}, \code{adaptive\_simes\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_simes} & \code{Simes}, \code{Protocol} & Benjamini--Yekutieli Simes inequality under positive regression dependence on a subset (PRDS) and strong FWER control for adaptive closed Simes/Hommel ($m=2$) designs. \\
+\code{dunnett\_integral\_le\_upper}, \code{adaptive\_dunnett\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_dunnett} & \code{Dunnett}, \code{Protocol} & Verified rational upper bound on the equicorrelated Dunnett rejection probability and strong FWER control for adaptive closed Dunnett designs. \\
+\code{fwer\_le}, \code{certified\_of\_valid}, \code{remove\_comm} & \code{Graph}, \code{Bretz}, \code{Soundness} & Single-stage graphical multiplicity certification and order-independent strong FWER control. \\
+\code{fwer\_gaussianPValues} & \code{Bridge} & End-to-end composition with \code{dgptype}'s Gaussian $p$-value contract. \\
+\bottomrule
+\end{longtable}}
+
+\subsection{Two-Stage Conditional Error via Markov Kernels}
+Modeling a two-stage adaptive trial as a stage-1 measure $\mu_1$ on $\Omega_1$ composed with a
+Markov kernel $\kappa : \Omega_1 \rightsquigarrow \Omega_2$ (a conditional probability
+distribution given $\omega_1$) avoids ad-hoc conditioning machinery and directly expresses
+arbitrary stage-1-dependent adaptations. Writing $\mu_1 \otimes_m \kappa$ for the resulting joint
+distribution of stage~1 and stage~2, Mathlib's \code{Measure.compProd\_apply} gives, for any
+measurable rejection region $R \subseteq \Omega_1 \times \Omega_2$,
+\[
+  (\mu_1 \otimes_m \kappa)(R)
+  = \int_{\Omega_1} \kappa(\omega_1)(\{\omega_2 : (\omega_1, \omega_2) \in R\})\, d\mu_1(\omega_1).
+\]
+If the integrand is bounded almost everywhere by a pre-planned conditional error function
+$A(\omega_1)$ satisfying $\int A\, d\mu_1 \le \alpha$, monotonicity of the Lebesgue integral
+immediately yields $(\mu_1 \otimes_m \kappa)(R) \le \alpha$ (\code{condError\_le}).
+Under \code{CondSuperUniform $\kappa$ $p_2$}, any threshold-defined combination test
+$R = \{(\omega_1,\omega_2) : p_2(\omega_1,\omega_2) \le \tau(\omega_1)\}$ with
+$\int \max(\tau, 0)\, d\mu_1 \le \alpha$ satisfies the premise pointwise (\code{combTest\_le}).
+
+These two foundational lemmas isolate the general conditional-error machinery; the remaining
+modules discharge their premises for concrete trial designs.
+
+\paragraph{Inverse-normal combination.} On the $z$-scale, suppose $Z_1 \sim N(0,1)$ under $\mu_1$
+and, for every stage-1 outcome $\omega_1$, the stage-2 statistic satisfies
+$Z_2(\omega_1,\cdot) \sim N(0,1)$ under $\kappa(\omega_1)$, whatever stage-2 design (for example a
+re-estimated sample size) was chosen. We prove that $(Z_1, Z_2)$ is then distributed as
+$N(0,1)\otimes N(0,1)$ under $\mu_1 \otimes_m \kappa$ (\code{jointLaw\_eq\_prod}): a constant
+conditional law forces independence. With pre-specified constant weights $w_1^2 + w_2^2 = 1$,
+$w_1 Z_1 + w_2 Z_2 \sim N(0,1)$ exactly (\code{invNormal\_law}), so the rejection probability of
+$\{c \le w_1Z_1 + w_2Z_2\}$ equals the probability that a standard normal variable is at least $c$
+(\code{invNormal\_exact}).
+
+\paragraph{Fisher's combination with early stopping.} In the Bauer--K\"ohne design
+\citep{bauer1994evaluation}, the trial rejects at stage~1 if $p_1 \le \alpha_1$, stops for
+futility if $p_1 \ge \alpha_0$, and otherwise rejects at stage~2 if $p_1 p_2 \le c$. Whenever
+$p_1 \sim U[0,1]$, \emph{$p$-clud} holds, and $0 < c \le \alpha_1 < \alpha_0 \le 1$, we prove that
+the type~I error is at most $\alpha_1 + c(\log\alpha_0 - \log\alpha_1)$ (\code{bauerKoehne\_le}).
+The condition $c \le \alpha_1$ keeps the conditional error $c/p_1$ at most $1$ on the continuation
+region, and the logarithmic integral is evaluated directly in Lean.
+
+\paragraph{Deriving \emph{$p$-clud}.} Rather than assuming \code{CondSuperUniform}, we model the
+interim decision as a measurable rule $d : \Omega_1 \to D$ into a design space and the stage-2
+data law as a Markov kernel $\nu : D \rightsquigarrow \Omega_2$ that depends on stage~1 only
+through $d$ (new patients only). Given a pre-specified stage-2 test $q_\delta$ for each design
+$\delta$ that is super-uniform under $\nu(\delta)$, \emph{$p$-clud} holds automatically for the
+adapted kernel $\nu \circ d$ (\code{condSuperUniform\_of\_design}). Because $\nu$ takes only the
+chosen design $\delta$---and not the raw stage-1 data $\omega_1$---as input, information-flow
+separation is built directly into the model structure.
+
+\paragraph{Premises that cannot be dropped.} For three premises we prove counterexamples inside the
+same kernel framework, each identifying the premise that fails:
+\begin{itemize}
+  \item \emph{Reused stage-1 patients} (\code{pipeline\_inflates}): when the stage-2 $p$-value is
+  computed from data that informed the interim decision, \emph{$p$-clud} fails
+  (\code{pipeline\_not\_condSuperUniform}). With a threshold rule whose conditional error budget is
+  exactly $\alpha$, the type~I error is $2\alpha$ for $0 < \alpha \le 1/4$. This is an extreme
+  stylized version of the overrunning-patient problem in time-to-event trials
+  \citep{bauer2004modification,jenkins2011adaptive}.
+  \item \emph{Data-dependent combination weights}: choosing weights $(1,0)$ or $(0,1)$ after
+  seeing $p_1$ (\code{dataDependent\allowbreak Weights\_\allowbreak budget\_fails},
+  \code{dataDependent\allowbreak Weights\_\allowbreak inflates}) leaves \emph{$p$-clud} intact but
+  breaks the
+  conditional error budget, and the error is $2\alpha - \alpha^2$. This is the naive
+  peek-and-retest rule (\code{naive\_retest\_inflates}) expressed in the kernel framework.
+  \item \emph{Omitted closure} (\code{omitClosure\_fwer\_inflates}): selecting the better of two
+  null arms and testing the intersection at the unadjusted level gives FWER $2\alpha - \alpha^2$.
+  The Bonferroni-closed family controls FWER at $\alpha$ (\code{bonferroniClosure\_fwer\_le}).
+\end{itemize}
+
+\subsection{Adaptive Closed Testing and Graphical Reallocation}
+For $m$ hypotheses, let $R_J \subseteq \Omega_1 \times \Omega_2$ be the rejection region of the
+local test of the intersection hypothesis $H_J$, and let $I_0$ be the set of true null hypotheses.
+The closed procedure rejects $H_i$ at outcome $\omega$ when $\omega \in R_J$ for every intersection
+$J \ni i$ (\code{ClosedRejects}). Rejecting any true null $i \in I_0$ forces $\omega \in R_{I_0}$
+(\code{closedRejectsSome\_subset}), so applying \code{condError\_le} to $R_{I_0}$ yields strong
+FWER control at level $\alpha$ (\code{adaptive\_closed\_fwer\_le}).
+
+For multiplicity graphs, we first connect the sequentially rejective graphical procedure to
+closed testing. A graph $s_0$ consists of initial weights and transition weights. Removing the
+hypotheses outside $J$ yields the graph of $H_J$, whose weights $w_j(J)$, $j \in J$, serve as the
+local Bonferroni weights (\code{stateOf}). Three properties are checked: the graph reached does not
+depend on the order in which hypotheses are removed (\code{Commutes}); removing a hypothesis never
+lowers the weight of another (\code{Mono}); and in every intersection the weights are nonnegative
+and sum to at most one (\code{Budget}). Together they form \code{Certified}. For a graph with the
+first two properties, every hypothesis rejected in any valid run is also rejected by the closed
+weighted-Bonferroni test with weights $w(J)$ (\code{graph\_run\_closed},
+\code{rejectsSome\_subset\_closed}).
+
+Following \citet{klinglmueller2014adaptive}, the conditional error budget of an adaptive graphical
+design is then \emph{computed} from the pre-planned design rather than assumed. For a pre-planned
+stage-2 kernel $\kappa_0$ and pre-planned combination $p$-values $q$, define
+$A_J(\omega_1) = \kappa_0(\omega_1)(\{\omega_2 : \exists j \in J,\ q_j(\omega_1,\omega_2) \le \alpha
+w_j(J)\})$, the conditional probability given $\omega_1$ that the pre-planned test rejects $H_J$.
+If $s_0$ is \code{Certified} and the pre-planned $q_i$ are super-uniform for the true
+nulls, then $\int A_{I_0}\, d\mu_1 \le \alpha$ (\code{preCondError\_lintegral\_le}). Any adapted
+stage-2 kernel $\kappa$ and adapted local tests $R_J$ whose conditional probability of $R_{I_0}$
+given $\omega_1$ is at most $A_{I_0}(\omega_1)$ almost surely keep the strong FWER
+of the closed procedure at most $\alpha$ (\code{adaptive\_graph\_fwer\_le}). Without adaptation,
+the same premises give FWER control for the graphical procedure itself
+(\code{graph\_fwer\_le\_prod}). The remaining assumptions are the validity of the pre-planned
+$p$-values and the interim inequality, which is what a reviewer checks at the interim analysis.
+
+\section{A Verified Protocol Checker}\label{sec:checker}
+
+\code{AdaptCert/Protocol.lean} defines a small domain-specific language (DSL) for two-stage
+protocols over $m$ hypotheses, with all numbers in $\mathbb{Q}$. A protocol is a structural
+description, with no self-declared validity flags:
+\begin{itemize}
+  \item a level $\alpha$;
+  \item hypotheses, each with its \emph{stage-1 analysis cut-off}: prefixed (per-patient visit,
+  prefixed event count) or determined after the interim decision;
+  \item a closure specification: a multiplicity graph, an explicit list of intersection
+  hypotheses with local weighted-Bonferroni weights, a co-primary claim (all hypotheses are
+  rejected together iff every $p$-value is at most $\alpha$; \citealp{berger1982multiparameter}),
+  closed Simes (\citealp{simes1986improved,hommel1988stagewise}, equivalent to Hommel's closed test
+  for $m = 2$; valid under PRDS, \citealp{benjamini2001control}), or closed equicorrelated Dunnett
+  \citep{dunnett1955multiple} with common correlation $\rho \in (0,1)$ and critical values $d_k$
+  for $1 \le k \le m$;
+  \item a combination rule: inverse normal with a weight specification, either a fixed
+  \emph{information fraction} $t \in \mathbb{Q}$ (weights $\sqrt t, \sqrt{1-t}$, so equal weights
+  $1/\sqrt2$ are $t = 1/2$ exactly) or a list of options chosen at the interim; or Bauer--K\"ohne
+  Fisher with $(\alpha_1,\alpha_0,c)$ for $m = 1$;
+  \item cohorts, the cohorts the interim decision reads, and the cohorts whose data enter the
+  stage-2 statistics;
+  \item a stage-2 statistic mode: disjoint cohorts (default), or stage-wise log-rank increments
+  over all patients \citep{wassmer2006planning}, together with a declaration of whether the
+  interim decision depends on the data only through the interim log-rank statistics;
+  \item adaptation kinds (sample size, arm dropping, enrichment, a change of the allocation
+  ratio or dose levels, reallocation of conditional error), and an interim efficacy stopping
+  specification: none, an unposted/unspecified stop, or explicit two-stage group-sequential
+  boundaries $(w, c_1, c_2)$ for each nonzero local weight $w$ assigned by a Bonferroni-like
+  closure. Only reallocation of conditional error and interim efficacy stopping change the proof
+  obligations; the other adaptation kinds are covered by the arbitrary interim rule.
+\end{itemize}
+The checker \code{checkProtocol} \emph{computes} its verdict directly from this structure. It
+verifies graph certification, coverage and weight budgets across all $2^m - 1$ intersections,
+cohort disjointness (or, for increments, a statistic-only interim decision with no reallocation
+and inverse-normal combination), fixed combination weights, prefixed stage-1 cut-offs, the Fisher
+budget, and any declared two-stage group-sequential boundaries. It returns a list of violations,
+where the empty list means \code{CERTIFIED}. Each violation names the justifying Lean theorem and
+its basis: a proved counterexample, an unmet sufficient condition of a soundness theorem, a
+feature outside the formalized fragment, or an ill-formed specification. Each counterexample
+proves that violating the condition can inflate the type~I error rate above $\alpha$.
+
+The soundness theorems of this section combine into one guarantee.
+
+\begin{theorem}[Protocol certification soundness]\label{thm:protocol}
+Let $P$ be a protocol at level $\alpha$ with \code{checkProtocol}~$P = []$. For every realization
+of $P$ admitted by its declared structure and satisfying the dependence premise of its closure
+(none for weighted Bonferroni, graph and co-primary closures; PRDS for Simes; the equicorrelated
+Gaussian bound for Dunnett), and for every set $I_0$ of true null hypotheses, the probability
+that the certified rejection procedure rejects some $H_i$ with $i \in I_0$ is at most $\alpha$.
+The certified procedure is the closed test with the declared local tests (with interim and final
+boundaries if declared, and with adapted local tests if reallocation is declared), and for a graph
+without reallocation or boundaries also its sequential shortcut
+(\code{protocol\_sound\_invNormal}, \code{protocol\_sound\_invNormal\_graph},
+\code{protocol\_sound\_invNormal\_gs}, \code{protocol\_sound\_invNormal\_simes},
+\code{protocol\_sound\_invNormal\_dunnett}, \code{protocol\_sound\_fisher}).
+\end{theorem}
+
+\paragraph{Realizations are constrained by the protocol.} Each soundness theorem quantifies over
+every statistical trial model (\emph{realization}) \code{InvNormalRealization P} (or
+\code{FisherRealization P}) compatible with $P$. A realization consists of a stage-1 probability
+space, an arbitrary measurable interim rule $d : \Omega_1 \to D$, and a kernel
+$\nu : D \rightsquigarrow \Omega_2$ generating the unread stage-2 cohorts. It also supplies
+design-indexed stage-1 statistics $Z_1 : D \to \Omega_1 \to \mathbb{R}^m$, stage-2 statistics
+$Z_2 : D \to \Omega_1 \to \Omega_2 \to \mathbb{R}^m$ that may read stage-1 data, an interim
+weight choice, and adapted local tests. Each declared field constrains the admissible realizations;
+without a declaration, the realization is unconstrained in that respect, so the theorem must hold
+in the worst case:
+\begin{itemize}
+  \item if the declared cohorts are disjoint, then for every fixed design $Z_2$ does not depend on
+  the stage-1 data;
+  \item in increments mode, $\Omega_1$ holds the complete follow-up of the patients the interim
+  read, $Z_2$ may read it, and for every fixed design $\delta$ the increment $Z_{2,i}(\delta)$ is
+  assumed $N(0,1)$ and independent of the vector of interim statistics (independent increments,
+  \citealp{tsiatis1981asymptotic}; this law is a premise, not derived from a counting-process
+  model); if the protocol declares a statistic-only decision, the interim rule factors as
+  $d = g(Z_1)$ for a measurable function $g$;
+  \item if the hypothesis's cut-off is prefixed, then $Z_1$ does not depend on the design;
+  \item if the weight specification is fixed, then the weights are constant;
+  \item the local test of an undeclared intersection is the whole sample space;
+  \item if the protocol declares reallocation, adapted local tests replace the pre-planned ones,
+  subject to the interim conditional-error inequality (Fisher realizations have adapted tests with
+  no such constraint).
+\end{itemize}
+In disjoint-cohort mode the null assumptions are stated per fixed design and only
+\emph{marginally}: for a true null and a fixed design $\delta$, $Z_{1,i}(\delta) \sim N(0,1)$ under
+$\mu_1$, and $Z_{2,i}(\delta) \sim N(0,1)$ under $\mu_1 \otimes \nu(\delta)$. A statistic computed
+from reused patients satisfies the second but not its conditional version. Increments mode adds
+the joint (product) law above, and the Simes and Dunnett closures add their dependence premises
+(PRDS and an equicorrelated Gaussian maximum bound, respectively). Consequently, every component of the checker's specification is
+consumed by the soundness proofs (\code{protocol\_sound\_invNormal},
+\code{protocol\_sound\_fisher}), with three exceptions. Two are well-formedness conditions not
+needed for the bound: $\alpha < 1$ and, in increments mode, that every cohort referenced is
+declared (the increments proof uses the statistic-only decision instead of cohort membership).
+The third restricts scope: an interim efficacy stop without explicit boundaries is outside the
+theorems, and the check keeps it out. Explicit two-stage boundaries route the proof through
+\code{protocol\_sound\_invNormal\_gs}; otherwise the only interim rejection the realizations
+contain is the Bauer--K\"ohne rejection $p_1 \le \alpha_1$ of the Fisher test. Disjoint cohorts
+turn the marginal null into the conditional law that
+\code{invNormal\_law} needs. In increments mode the declared factorization $d = g(Z_1)$ does the
+same job: partitioning by the (countably many) designs, \code{incr\_joint\_law} shows that the
+interim statistic and the increment realized at the adaptively chosen design still have the
+product law, so the combined statistic is exactly $N(0,1)$
+(\code{pvalueWith\_superUniform\_incr}). Without the declaration the realization's $d$ stays
+arbitrary and may read the interim patients' other data, the setting in which
+\citet{bauer2004modification} and \citet{magirr2016sample} show inflation; the checker then
+reports \code{increments\_decision\_reads\_data}. A prefixed cut-off makes the realized stage-1 statistic the
+fixed-design one. Coverage makes the local test of the true-null intersection a weighted Bonferroni
+test, whose budget gives the bound; a co-primary local test lies inside the Bonferroni test with
+weight~1 on one of its hypotheses (\code{localTest\_subset\_bonf}). Declared reallocation routes the proof through
+\code{adaptive\_graph\_fwer\_le}, with the conditional error budget computed from the pre-planned
+design. Weighted Bonferroni and co-primary tests require no restriction on dependence across
+hypotheses. Closed Simes requires PRDS for the
+combined $p$-values of the true nulls. Closed Dunnett requires the stated equicorrelated Gaussian
+bound for the maximum of the true-null statistics.
+
+\paragraph{When the graphical shortcut is covered.}
+For an inverse-normal test using ordinary combined $p$-values on a certified graph without
+reallocation, \code{protocol\_sound\_invNormal\_graph} covers every valid rejection order.
+With reallocation the guarantee is for closed testing with the adapted local tests.
+With explicit group-sequential boundaries, \code{protocol\_sound\_invNormal\_gs} instead bounds
+the closed procedure whose local tests use interim or final boundary crossings. The graph supplies
+intersection weights, but the ordinary shortcut theorem does not establish equivalence to a
+sequential graphical algorithm using those boundaries.
+
+\paragraph{The checks are not redundant.} For the information-flow and cut-off checks we prove,
+inside the same DSL, that neither can be dropped. \code{flow\_check\_necessary} exhibits a Fisher protocol
+whose \emph{only} violation is \code{info\_leak} and a realization of it, with a marginally uniform
+stage-2 $p$-value, whose type~I error is at least $0.09 > \alpha = 0.05$.
+\code{cutoff\_check\_necessary} does the same for a design-dependent stage-1 cut-off, with error
+$0.06 > 0.05$. For data-dependent weights and an over-budget intersection test, the justification
+is the general counterexamples of Section~\ref{sec:lean}; protocol-level counterparts are left to
+future work. A missing intersection test is reported as an unmet condition of the soundness
+theorem.
+
+\paragraph{Exact rational arithmetic for transcendental and Gaussian budgets.} Three checks involve
+transcendental or Gaussian integrals that the checker must decide over $\mathbb{Q}$:
+\begin{enumerate}
+  \item \emph{Bauer--K\"ohne logarithm.} We use a proved upper bound $\code{logUpper}(x)$, combining
+  range reduction by powers of two, $\log 2 \le 0.6931471808$, and Tops\o{}e's inequality
+  $\log(1+u) \le u(6+u)/(6+4u)$ for $u \ge 0$ (\code{log\_one\_add\_le\_topsoe}). For
+  $x = \alpha_0/\alpha_1$ with $2^k \le x < 2^{k+1}$ the bound exceeds $\log x$ by at most
+  $0.7 - \log 2 + k(0.6931471808 - \log 2)$, which is below $0.0069$ whenever $x < 2^{100000}$.
+  For the classic design ($\alpha=0.05$, $\alpha_1=0.0233$, $\alpha_0=0.5$, $c=0.0087$) the log
+  gap is $2.1\times10^{-4}$, so the checked level $0.049977$ exceeds the exact $0.049976$ by
+  $c \cdot 2.1\times10^{-4} \approx 1.9\times10^{-6}$.
+  \item \emph{Two-stage group-sequential bivariate normal bound.} For explicit boundaries
+  $(c_1, c_2)$ at information fraction $t \in (0, 1)$, \code{GroupSeq.gs\_prob\_le\_gsUpperBound}
+  proves $P(Z_1 \ge c_1 \lor \sqrt{t}\,Z_1 + \sqrt{1-t}\,Z_2 \ge c_2) \le
+  \code{gsUpperBound}(t, c_1, c_2)$. The bound is computed in exact fixed-point arithmetic at
+  scale $10^{12}$, combining a 12-term alternating Taylor bound on $\exp(-u)$, Hermite--Hadamard
+  trapezoid (convex on $|x|\ge 1$) and midpoint (concave on $|x|\le 1$) quadrature of the standard
+  normal density, Mills' ratio tail bounds, and a 6,000-step backward sweep over $[c_1, c_1 + 3]$.
+  On Vonoprazan-3002 ($t=1/2$, $c_1=2.96259$, $c_2=1.96860$), \code{gsUpperBound} returns
+  $0.024999945 \le 0.025$ against the exact $0.024999749$ (excess $1.96 \times 10^{-7}$).
+  \item \emph{Equicorrelated Dunnett integral.} For correlation $\rho \in (0, 1)$, intersection
+  size $k$, and critical value $d_k > 0$, \code{Dunnett.dunnett\_integral\_le\_upper} proves
+  $P(\max_{j \in J} Z_j \ge d_k) \le \code{dunnettUpperBound}(k, \rho, d_k)$ via a 2,400-step
+  forward quadrature sweep over $[-8, 8]$ (excess $\approx 1.1 \times 10^{-4}$).
+\end{enumerate}
+
+\paragraph{Assumption reporting.} The command-line interface (CLI) attaches to every
+\code{CERTIFIED} verdict the list of
+theorems used, the realization assumptions above, and the out-of-scope items (operational bias,
+model misspecification, missing data, analysis software correctness). For an increments design
+the list contains \code{independent\_increments} (asymptotic, assumed exact) and
+\code{decision\_uses\_only\_interim\_statistics}: the condition of \citet{magirr2016sample}, which
+the checker cannot verify and therefore states. For non-Bonferroni closures, the list explicitly
+adds \code{prds\_dependence} (for Simes/Hommel) or \code{equicorrelated\_dunnett} (for Dunnett),
+so dependence assumptions are never silent. This is the auditable half
+of our thesis in executable form (Figure~\ref{fig:arch}).
+
+\begin{figure}[!tbp]
+\centering
+\begin{tikzpicture}[
+  node distance=8mm and 9mm,
+  box/.style={draw, rounded corners, align=center, font=\small, inner sep=5pt},
+  >=Stealth
+]
+  \node[box, text width=3.1cm] (proto) {\textbf{Protocol JSON}\\cohorts, cut-offs,\\weights, closure};
+  \node[box, right=of proto, text width=3.2cm] (chk) {\textbf{\code{adaptcert-check}}\\Lean~4 verified\\structural checker};
+  \node[box, above right=-1mm and 10mm of chk, text width=5.0cm, fill=green!5] (cert)
+    {\textbf{\code{CERTIFIED}}\\Proved: procedure \& FWER $\le \alpha$\\Assumed: \mbox{\code{declared\_dataflow}}, null laws\\Out of scope: bias, missing data, code};
+  \node[box, below right=-1mm and 10mm of chk, text width=5.0cm, fill=red!5] (rej)
+    {\textbf{\code{REJECTED}}\\Specific structural violation(s)\\+ justifying Lean theorem};
+  \draw[->] (proto) -- (chk);
+  \draw[->] (chk.east) -- ++(4mm,0) |- (cert.west);
+  \draw[->] (chk.east) -- ++(4mm,0) |- (rej.west);
+\end{tikzpicture}
+\caption{Architecture and trust boundary of \code{adaptcert-check}.}\label{fig:arch}
+\end{figure}
+
+\paragraph{What Lean contributes.} A careful human reviewer or an unverified script implementing
+the same structural rules could also flag an overlapping cohort or a data-dependent weight once a
+protocol is encoded. Lean's role is threefold: (i) the soundness proofs determine exactly which
+structural fields must be checked, and \code{flow\_check\_necessary} and
+\code{cutoff\_check\_necessary} prove that the information-flow and cut-off checks are not
+redundant; (ii) a \code{CERTIFIED} verdict is backed
+by a machine-checked theorem for the specified rejection procedure, every null configuration
+and every admitted realization; and (iii) the theorem states its assumptions through the
+realization structure and any additional hypotheses, including dependence conditions.
+Two links are not verified: the
+CLI's prose list of assumptions and theorem names is maintained by hand against those fields, and
+the JSON front end that builds a \code{Protocol} is ordinary code. It rejects unknown tags,
+out-of-range or repeated indices, mismatched lengths and wrongly typed fields rather than
+substituting defaults, but this validation is not proved. Assumptions about whether a real trial
+fits the model, such as the pimodivir premise that the null laws hold given the realized interim
+enrollment, are not realization fields and are not reported by the checker; we state them per
+trial in Section~\ref{sec:eval}.
+
+\section{Evaluation}\label{sec:eval}
+
+\subsection{Published trials}
+
+Real trials enter the evaluation from three pools. Three are canonical examples discussed in the
+methodological literature (MACiTEPH, TAPPAS, VALOR). The others come from two reproducible screens
+of protocol and SAP documents posted on ClinicalTrials.gov, both run on 18 December 2026: a primary
+registry screen (\code{examples/screen/screen\_ctgov.py}) and a complementary screen combining broader
+registry queries with a EuropePMC/PubMed literature sweep (\code{examples/screen/screen\_expand.py}).
+All scripts, candidate lists with matching passages, and per-candidate decisions are in
+\code{examples/screen/}. Table~\ref{tab:screen} gives the count after each stage.
+
+In the \emph{primary screen}, we filter in five stages:
+\begin{enumerate}
+  \item \emph{Registry search.} Eight queries of the ClinicalTrials.gov API over all registry
+  fields: sample size re-estimation, adaptive seamless, adaptive enrichment, inverse normal,
+  combination test, two-stage adaptive, promising zone, interim treatment selection. Each is
+  restricted to studies with a posted protocol or SAP, and all result pages are retrieved. The
+  words of a query need not be adjacent, so this stage is a coarse pre-filter: ``combination test''
+  alone returns 3,720 studies, mostly of combination therapies. Registry records rarely name the
+  analysis method, so a narrower query would miss trials whose method appears only in the documents.
+  \item \emph{Phase.} The study's phase list contains Phase~2 or Phase~3; Phase~1/2 and Phase~2/3
+  studies are kept. This excludes 1,262 studies without an applicable phase, 337 Phase~1, 239
+  Phase~4, 179 with no phase given, and 31 early Phase~1 studies.
+  \item \emph{Documents.} Every posted document flagged as a protocol or SAP is downloaded and its
+  text extracted; informed-consent forms are excluded. The 64 scanned documents without a text
+  layer are read by optical character recognition (OCR). No download failed.
+  \item \emph{Full text.} Some document matches, case-insensitively, the name of a combination-test
+  or conditional-error method: inverse normal, combination test or function, Bauer--K\"ohne,
+  Lehmacher, Cui--Hung--Wang, conditional error, M\"uller--Sch\"afer, Jenkins--Stone--Jennison,
+  promising zone. Author-name patterns require two of the names, so a reference to any author named
+  Jenkins does not match.
+  \item \emph{Manual review.} We read every match in context and keep a study when the method is
+  part of the trial's own design or analysis, in the current or an earlier version of its
+  documents. We exclude studies that cite the method only in the reference list (4), define it
+  only in an abbreviation list (1), or use the phrase for something else (2: an HIV
+  antigen/antibody ``combination test'', and an inverse normal distribution function in a
+  psychophysics score). One further study is a duplicate registration: NCT06956170 is the Japanese
+  cohort of DREAMM-8 and posts the same protocol.
+\end{enumerate}
+
+Because registry records often omit adaptive-method keywords, we ran a \emph{complementary screen}
+(\code{screen\_expand.py}) to recover trials missed by the eight primary queries. The first pool
+used seven broader ClinicalTrials.gov queries (``adaptive design'', ``sample size reassessment'',
+``sample size adjustment'', ``unblinded interim'', ``conditional power'', ``seamless'',
+``Bauer''), yielding 380 unique studies and 152 Phase~2/3 trials with posted protocol or SAP PDFs.
+The second pool used two EuropePMC literature queries pairing adaptive-method names with trial
+identifiers (359 unique papers, from which 332 unique NCT numbers were extracted via EuropePMC
+metadata and PubMed XML). Of those 332 trials, 98 had posted Phase~2/3 protocol or SAP PDFs on
+ClinicalTrials.gov, 166 had no posted PDFs (cataloged in \code{expand\_lit\_papers.csv}), and one
+had no registry record. The two pools contain 245 Phase~2/3 studies with posted documents. We
+excluded the 79 of them already examined in the primary screen (listed in
+\code{primary\_studies.csv}), so the two screens cover disjoint sets of studies and documents.
+This left 166 new studies and 273 posted documents (zero download failures; seven scanned
+documents without a text layer were read by OCR). Applying the same full-text method matcher
+yielded 18 new candidates. Manual review confirmed 16 new adaptive trials (14 via the EuropePMC
+sweep, including one also matched by the broader registry queries, and two via the broader
+registry queries alone, one found through OCR), along with one trial already in the literature
+pool (TAPPAS, NCT02979899) and one open-label extension of a matched trial (NCT03870880,
+extending PRISMA-3).
+
+\begin{table}[!tbp]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Stage & Studies & Documents \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Primary ClinicalTrials.gov screen (\code{screen\_ctgov.py})}} \\
+Registry search, posted protocol or SAP & 3,939 & \\
+Phase~2 or~3 & 1,891 & 2,870 \\
+Full-text match of a named method & 33 & \\
+Method used in the trial's own design & 25 & \\
+\quad encodable in the DSL (Table~\ref{tab:real}) & 8 & \\
+\quad not representable (Section~\ref{sec:eval-unrep}) & 17 & \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Complementary broad-registry \& EuropePMC screen (\code{screen\_expand.py})}} \\
+Broader CT.gov queries (7 terms; Phase~2/3 with PDFs) & 152 & \\
+EuropePMC/PubMed sweep (359 papers $\to$ 332 NCTs; Phase~2/3 with PDFs) & 98 & \\
+Phase~2/3 studies with documents, both pools & 245 & \\
+\quad already examined by the primary screen & 79 & \\
+New Phase~2/3 studies & 166 & 273 \\
+New full-text match of a named method & 18 & \\
+New adaptive trials (14 via EuropePMC, 2 broad CT.gov only) & 16 & \\
+\quad encoded in the DSL (Table~\ref{tab:real}) & 7 & \\
+\quad unencoded / outside the DSL (Section~\ref{sec:eval-unrep}) & 9 & \\
+\midrule
+\textbf{Combined screened totals (disjoint)} & \textbf{2,057} & \textbf{\screenDocs} \\
+\quad confirmed adaptive trials (encoded / unencoded) & \textbf{41} (15 / 26) & \\
+\bottomrule
+\end{tabular}
+\caption{The two ClinicalTrials.gov and EuropePMC/PubMed screens. Another 166 Phase~2/3 trials
+identified in the EuropePMC sweep had no posted protocol or SAP PDF on ClinicalTrials.gov.}\label{tab:screen}
+\end{table}
+
+We read all 25 primary-screen trials and all 16 complementary-screen trials in full. Fifteen are
+encoded (Table~\ref{tab:real}); the remaining 26 are discussed in Section~\ref{sec:eval-unrep}.
+With the three literature trials this gives 18 trials and 19 encodings, because MACiTEPH is
+encoded twice (primary hypothesis; full hierarchy).
+Each encoding file cites the source passage, by section or page, for every parameter taken from
+the documents. It also flags every parameter that is computed (Brightline-1's
+intersection boundary), transferred between document versions (A DUE), omitted from public
+documents without affecting the verdict (pimodivir's $N_1$), or converted from a two-sided to a
+one-sided level.
+
+\paragraph{Two kinds of certificate.} A \code{CERTIFIED} verdict is a theorem about the encoded
+procedure; how closely that procedure matches the trial differs. We call a certificate
+\emph{direct} when the encoding covers the claimed multiplicity family, every parameter is stated
+in the posted documents or irrelevant to the verdict, and the model's null laws suffice; otherwise
+it is \emph{conditional}. Six of the 13 are conditional ($^{\dagger}$ in Table~\ref{tab:real}):
+A DUE and Brightline-1 use reconstructed boundaries, pimodivir FLZ3002 and Vedolizumab-3034 need
+null laws conditional on realized interim counts, TRANSFORM-1 covers only part of the
+gatekeeping procedure, and PRISMA-3 replaces a two-sided Hommel analysis by one-sided closed
+Simes. The remaining seven are direct for the endpoints indicated.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.2cm}l>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\caption{Real adaptive trials (top: literature; middle: primary screen; bottom: complementary
+screen). Abbreviations: SSR, sample-size re-estimation; NI, noninferiority; CHW, Cui--Hung--Wang;
+HSD, Hwang--Shih--DeCani; OBF, O'Brien--Fleming; GS, group-sequential; PK, pharmacokinetic; $t$,
+information fraction.
+$^{\dagger}$Conditional certificate: reconstructed, subject to an additional premise, or limited
+in scope as described in the text.
+\code{REJECTED} identifies what the posted documents lack for certification within the DSL's
+model.}\label{tab:real}\\
+\toprule
+Trial & Design & Verdict & Reason \\
+\midrule
+\endfirsthead
+\toprule
+Trial & Design & Verdict & Reason \\
+\midrule
+\endhead
+MACiTEPH, primary \citep{maciteph2020protocol} & Inverse normal, equal weights $\sqrt{0.5}$; unblinded SSR; patient-wise groups & \code{CERTIFIED} & Disjoint cohorts by construction; per-patient Week-28 cut-off; $t = 1/2$ \\
+MACiTEPH, hierarchy & Primary plus six fixed-sequence secondaries & \code{REJECTED} & Key secondary (time to clinical worsening) followed until the last participant completes Week~28, which depends on the interim SSR \\
+TAPPAS \citep{tappas2018protocol,mehta2019tappas} & Enrichment, four-zone SSR, Jenkins--Stone--Jennison & \code{REJECTED} & Data flow and cut-off pass; the intersection test of full population and subgroup is not in the public documents \\
+VALOR \citep{ravandi2015valor} & Promising-zone SSR, weighted stage-wise log-rank, $t = 187/375$ & \code{REJECTED} & Increments with a statistic-only decision pass; the interim could also stop for efficacy (boundary not public) \\
+\midrule
+ADHAND \citep{adhand2024protocol} & Unblinded SSR; inverse normal, ``predefined equal weights''; interim cohort by randomization date & \code{CERTIFIED} & Disjoint cohorts; per-patient Week-16 cut-off; $t = 1/2$ \\
+WILLOW, cohort~B \citep{willow2024protocol} & Dose and ratio adaptation, SSR; Lehmacher weights $\sqrt{60/340}$ & \code{CERTIFIED} & Part~1/Part~2 split; $t = 3/17$ \\
+Pimodivir FLZ3002$^{\dagger}$ \citep{pimodivir2020flz3002sap} & SSR; inverse normal with $w_1 = \sqrt{N_1/720}$, $N_1$ the enrollment at the interim; three-endpoint hierarchy & \code{CERTIFIED} & Pre-/post-interim split by randomization date; 28-day windows; fixed-sequence graph; $t = N_1/720$ taken as fixed \\
+A DUE$^{\dagger}$ \citep{adue2022protocol} & Two co-primary comparisons, SSR, population-wise split, HSD ($\gamma=-2$) interim stop & \code{CERTIFIED} & Co-primary closure; SAP-tabulated boundaries ($c_1=2.460657$, $c_2=2.026$, computed for $t=26/51$) checked at Protocol v7 $t=10/17$: $0.02442 \le 0.025$ \\
+Vonoprazan-3002 \citep{vonoprazan2020protocol} & SSR; Cui--Hung--Wang test; NI then superiority; OBF interim stop & \code{CERTIFIED} & Hierarchy and verified bivariate normal bound at $t=1/2$ ($c_1=2.96259$, $c_2=1.96860$: $0.02499995 \le 0.025$) \\
+CanStem303C \citep{canstem303c2020sap} & Enrichment and event increase; stage-wise log-rank increments & \code{REJECTED} & Event-count rule ``may also consider other factors'': decision not statistic-only \\
+NAVIGATE \citep{navigate2024protocol} & Seamless 2b/3, dose selection & \code{REJECTED} & Intersection test, weights and level redacted in the posted protocol \\
+IMPACT (hCT-MSC) \citep{hctmsc2023protocol} & SSR; inverse normal with $w_i = \sqrt{n_i/(n_1+n_2)}$ & \code{REJECTED} & Weights depend on the re-estimated stage-2 sample size $n_2$ as written \\
+\midrule
+FARES-II \citep{fares2_2024sap} & Unblinded SSR; inverse normal, equal weights $\sqrt{0.5}$; NI then superiority & \code{CERTIFIED} & Disjoint cohorts; fixed per-patient cut-off; no interim efficacy stop; fixed-sequence graph; $t = 1/2$ \\
+ALXN1210-PNH-303 \citep{alxn1210_2023sap} & Promising-zone SSR; CHW prespecified weights ($t = 17/35$); Day~71 PK NI & \code{CERTIFIED} & Disjoint cohorts; Day~71 cut-off; no interim efficacy stop; $\alpha = 0.05$ \\
+Vedolizumab-3034$^{\dagger}$ \citep{vedolizumab3034_2020sap} & Promising-zone SSR and endpoint selection; CHW weights & \code{CERTIFIED} & One-sided Holm closure at fixed $t$; selected endpoint tested first in SAP \\
+Brightline-1$^{\dagger}$ \citep{brightline1_2024protocol} & Seamless 2/3 dose selection; Lehmacher--Wassmer weights ($t = 16/25$); $0.0005$ interim spend & \code{CERTIFIED} & Disjoint cohorts, 120-event cut-off, Holm closure, and verified GS bounds for $w \in \{1, 1/2\}$ ($w = 1/2$ boundary computed by us) \\
+EASE \citep{ease2020sap} & Promising-zone SSR; CHW fixed weights; Day~45 wound closure & \code{CERTIFIED} & Disjoint cohorts; Day~45 cut-off; no interim efficacy stop; two-sided 5\% as one-sided 2.5\% \\
+PRISMA-3$^{\dagger}$ \citep{prisma3_2019sap} & Unblinded SSR; CHW equal weights; two doses vs placebo & \code{CERTIFIED} & One-sided closed Simes under PRDS, not the two-sided SAP procedure \\
+TRANSFORM-1$^{\dagger}$ \citep{transform1_2017sap} & Unblinded SSR; CHW equal weights ($t = 1/2$); truncated fixed-sequence gatekeeping & \code{CERTIFIED} & Disjoint cohorts; Day~28 cut-off; exact 15-intersection explicit closure of the first two families ($\gamma = 17/20$) \\
+\bottomrule
+\end{longtable}}
+
+\paragraph{MACiTEPH (NCT04271475).} The protocol (Amendment~4) specifies an unblinded interim at
+information fraction $72/144 = 0.5$ for futility and sample-size re-estimation up to 230
+participants. Stage-wise statistics are combined ``using the inverse normal combination method
+\dots\ with equal weights'' $\sqrt{0.5}$. Parametrizing the DSL by the rational information
+fraction $t = 1/2$ represents these irrational weights exactly. Group~1 consists of all
+participants who provided data for the interim, including ongoing participants with partial data.
+Group~2 consists of the others, ``irrespective of whether they were enrolled before or after the
+interim analysis''. This is exactly the cohort disjointness the checker computes, and the primary
+hypothesis is certified. The key secondary endpoint, however, is time to clinical worsening ``up
+to EODBT'' (end of double-blind treatment), and for every participant ``EODBT will occur when the
+last participant completed Week
+28''. The follow-up of group~1 for this endpoint therefore ends at a time determined by the
+interim sample-size decision. This is the ``patient-wise separation without pre-fixed end of
+first-stage follow-up'' that \citet{magirr2016sample} show can inflate the type~I error. The
+checker rejects the full hierarchical family with \code{stage1\_cutoff\_design\_dependent} on that
+hypothesis. The protocol defers further multiplicity details to a non-public SAP, which may
+resolve the issue; the verdict is that the public protocol does not establish FWER control for
+the secondary family.
+
+\paragraph{TAPPAS (NCT02979899).} Cohort~1 is ``pre-specified'' to be ``followed until 60
+events''. The interim on cohort~1 assigns one of four zones that change only cohort~2, and the
+analysis uses the patient-wise method of \citet{jenkins2011adaptive}. The data-flow and cut-off
+checks pass. The design tests the full population and the cutaneous subgroup, but the posted
+document defers the intersection test to the SAP. Encoding only the stated elementary tests, the
+checker reports \code{closure\_incomplete} and names the missing intersection. The protocol is not
+certifiable from the public record, and the report says exactly which piece is missing.
+
+\paragraph{VALOR (NCT01191801).} The trial report combines ``the independent statistic at stage~1
+\dots\ with its independent increment at stage~2 \dots\ using prespecified weights of
+$\sqrt{187/375}$'' \citep{ravandi2015valor}, so $t = 187/375$. The second-stage increment contains
+deaths of patients randomized before the interim, whose data the interim read; as disjoint
+cohorts this is an \code{info\_leak}. Declared as log-rank increments, it passes the data-flow
+check, because the decision is declared statistic-only: per \citet{magirr2016sample}, ``upon
+observing a promising hazard ratio after 173 events, the total required number of events was
+increased to 562'', and validity ``relies on the second-stage sample size being a function of the
+interim hazard ratio''. A certificate would list this declaration as the assumption
+\code{decision\_uses\_only\_interim\_statistics}. VALOR is nevertheless not certified: at the
+interim ``the DSMB [data and safety monitoring board] could recommend: 1) study termination based
+on efficacy or futility''
+\citep{ravandi2015valor}. That is an interim rejection region whose boundary the public documents
+do not give and which our two-stage model does not include. The checker reports
+\code{interim\_efficacy\_stop\_unsupported}.
+
+\paragraph{Screened trials: certified.}
+
+ADHAND (NCT05958407) splits stage~1 and stage~2 by date. Stage~1 is ``the subjects randomized 16
+weeks prior to the cut-off date for interim analysis'' and stage~2 is ``the subjects randomized
+afterwards''. Its weights are ``predefined equal weights of $w_1 = w_2 = \sqrt{0.5}$''. The checker
+certifies the primary hypothesis. Figure~\ref{fig:adhand} shows the whole path from these
+sentences to the verdict.
+
+\begin{figure}[!tbp]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\toprule
+Protocol text & Encoded field & Checker output \\
+\midrule
+``randomized 16 weeks prior to the cut-off date'' / ``randomized afterwards'' &
+\code{interim\_reads}: \code{[interim\_cohort]}; \code{stage2\_uses}: \code{[randomised\_afterwards]} &
+\code{verdict}: \code{CERTIFIED} \\
+IGA-AHE 0/1 at Week~16 & \code{stage1\_cutoff}: \code{prefixed} &
+\code{proved}: \code{checkProtocol\_eq\_nil\_iff}, \code{protocol\_sound\_invNormal}, \code{invNormal\_law}, \code{flow\_map\_eq}, \dots \\
+``predefined equal weights of $w_1 = w_2 = \sqrt{0.5}$'' &
+\code{weights}: \code{fixed}, $t = 1/2$ &
+\code{assumptions}: \code{declared\_dataflow}, \code{cohort\_independence}, \code{interim\_rule\_measurable}, \code{stage1\_null\_normal}, \code{stage2\_null\_marginal} \\
+one-sided 2.5\%; unblinded SSR & $\alpha = 1/40$; \code{adaptations}: \code{[sample\_size]} &
+\code{out\_of\_scope}: operational bias, model misspecification, missing data, analysis software \\
+\bottomrule
+\end{tabular}
+\caption{A worked certificate (ADHAND, abridged from \code{examples/protocols/real07-adhand.json}
+and the checker's JSON output). The proved theorems bound the type~I error of the encoded
+procedure; the assumptions and out-of-scope items are where the remaining uncertainty of the
+claim lies.}\label{fig:adhand}
+\end{figure}
+
+WILLOW cohort~B (NCT05162586) combines a Part~1 and a Part~2 statistic with
+$\omega_1 = \sqrt{60}/\sqrt{340}$, i.e.\ $t = 3/17$. This is certified despite the interim adapting
+the dose levels, the randomization ratio and the sample size. These are declared as
+\code{allocation\_ratio}, \code{drop\_arms} and \code{sample\_size}, all covered by the arbitrary
+interim rule. WILLOW does not reallocate conditional error, so its certificate does not rest on the
+interim conditional-error assumption. The stage weights of both trials are
+irrational, so neither is expressible as a rational pair $(w_1, w_2)$, but both are exact in the
+$t$ parametrization.
+
+Pimodivir FLZ3002 (NCT03381196) combines a ``pre interim'' and a ``post interim'' $p$-value, the
+categories split by randomization ``before or on February 28, 2020'', with weights
+$\sqrt{N_1/N}$, $N = 720$, where $N_1$ is the enrollment at the interim, set by the calendar
+cut-off and not by outcomes. The interim may only re-estimate the sample size or stop for
+futility. The primary endpoint and two secondaries are tested in a fixed sequence
+\citep{westfall2001optimally} over a fixed
+28-day window per patient, so the checker certifies the whole hierarchy. The realized $N_1$ is not
+public; the checker's verdict is the same for every $t$. Lean proves the bound for a fixed $t$.
+Applying it to the realized $t = N_1/720$ needs one premise outside the model: conditionally on
+$N_1$, the stage-wise statistics keep their null laws. A calendar and enrollment cut-off makes
+this plausible but does not guarantee it, since recruitment and patient mix can change over the
+season. Under that premise the fixed-$t$ bound holds conditionally on $N_1$ and integrates over
+it, so the certificate is for the fixed-information-fraction representation of the trial.
+
+From the complementary screen, seven further trials are certified. FARES-II / LEX-211
+(NCT05523297) combines disjoint stage-1 and stage-2 cohorts with an equal-weight inverse-normal
+statistic ($t = 1/2$) for unblinded sample-size re-estimation and futility, explicitly forbids
+stopping for efficacy at the interim (SAP \S7.4), and tests noninferiority followed by superiority
+in a fixed sequence at one-sided $\alpha = 0.025$ (SAP \S10.2). ALXN1210-PNH-303 (NCT03748823)
+tests Day~71 pharmacokinetic noninferiority at one-sided $\alpha = 0.05$ using Cui--Hung--Wang
+prespecified weights from the planned stage-1/stage-2 sample sizes ($51/105 = 17/35$) with
+promising-zone sample-size re-estimation \citep{mehta2011adaptive}, futility, and no interim
+efficacy stop.
+
+\paragraph{Two-sided levels.}
+The checker uses the upper tail of a signed combined statistic. For a single hypothesis, a
+two-sided test at $5\%$ claims efficacy only when the two-sided $p$-value is below $0.05$ and the
+effect favors treatment, which is the upper-tail test at $2.5\%$; the rate of false efficacy
+claims is the same, so we encode such levels as one-sided. The equivalence can fail when
+two-sided $p$-values feed a multiplicity procedure: an extreme result in the harmful direction
+can then reject an intersection hypothesis and release another hypothesis for testing.
+
+Vedolizumab-3034 (NCT03234907) selects between enhanced clinical response and clinical remission
+at Week~10. The SAP (pp.~31--32) applies two-sided thresholds of $0.025$ for the intersection and
+$0.05$ for each endpoint to signed Cui--Hung--Wang statistics, so its rejections are directional
+and equal upper-tail tests at $0.0125$ and $0.025$. The SAP also requires success
+on the selected primary endpoint before testing the other, which can only remove rejections
+from this Holm closure \citep{holm1979simple}. We encode $t=1/2$; the SAP uses actual interim
+allocation counts relative
+to the planned sample size. Applying the fixed-$t$ result to a random fraction requires the
+null model to hold conditional on those counts.
+
+EASE (NCT03068780) tests a single primary hypothesis, wound closure by Day~45, at two-sided
+$5\%$, with an interim at about half the patients (SAP \S\S9.2--9.3, 11); its efficacy claim is
+therefore the upper-tail test at $0.025$. Its Cui--Hung--Wang weights are fixed in advance; we
+encode $t = 1/2$, and the verdict is the same for every fixed $t$. The certificate is direct for
+the primary endpoint; the key-secondary hierarchy is not encoded.
+
+PRISMA-3 (NCT03160521) compares two risperidone doses with placebo at Day~85. The SAP
+(\S8.1.1, pp.~51--52) applies Hommel's adjustment to two-sided combined $p$-values at $5\%$.
+For two hypotheses Hommel equals closed Simes \emph{on the same input $p$-values}. Our encoding
+instead applies closed Simes to upper-tail $p$-values at $0.025$. An extreme result in the
+opposite direction can change the intersection decision in the SAP but not in this encoding.
+\code{protocol\_sound\_invNormal\_simes} assumes PRDS for the combined true-null $p$-values.
+Within the model, PRDS holds whenever the interim changes the sample size without altering the
+allocation ratio. In each stage, the two dose-versus-placebo statistics then share the placebo arm
+with the same positive correlation regardless of stage-2 size, so the combined pair is bivariate
+normal with nonnegative correlation, which satisfies PRDS for one-sided $p$-values
+\citep{benjamini2001control}. The premises are thus the normal approximation and an unchanged
+allocation ratio, and the certificate applies to this one-sided model.
+
+\paragraph{Partial gatekeeping family.}
+TRANSFORM-1 (NCT02417064, esketamine in treatment-resistant depression) combines equal-weight
+inverse-normal tests ($t = 1/2$) over disjoint stages with a truncated fixed-sequence gatekeeping
+\citep{dmitrienko2008general}
+procedure ($\gamma = 17/20$; SAP \S5.1.2). We encode the exact 15-intersection weighted-Bonferroni
+closure of the first two families (4 hypotheses), and the certificate covers only this
+sub-family; the later families of the gatekeeping procedure are not encoded.
+
+\paragraph{Two-stage group-sequential stopping.}
+For the following three trials, \code{protocol\_sound\_invNormal\_gs} certifies closed testing
+with the encoded boundary pairs. In particular, the hierarchies and graphs for Vonoprazan-3002
+and Brightline-1 specify local tests, not a verified graphical shortcut across looks.
+\textbf{Vonoprazan-3002} (NCT04198363) combines Cui--Hung--Wang stage-wise statistics ($t = 1/2$)
+with hierarchical noninferiority-then-superiority testing and O'Brien--Fleming boundaries
+\citep{obrien1979multiple}
+$c_1 = 2.96259$, $c_2 = 1.96860$ (SAP \S6.0); our verified bivariate normal bound gives
+$0.02499995 \le 0.025$.
+\textbf{Brightline-1} (NCT05218499) selects between two brigimadlin doses (30~mg and 45~mg) versus
+doxorubicin on progression-free survival with Lehmacher--Wassmer fixed weights ($t = 16/25$), a
+two-dose Holm graph, and a $0.0005 / 0.0245$ interim/final $\alpha$-spending split
+\citep{lan1983discrete} (Protocol pp.~7, 91,
+123). Both the $w = 1$ boundary ($c_1 = 3.29053$, $c_2 = 1.9686$; bound $0.02454 \le 0.025$) and
+the $w = 1/2$ intersection boundary ($c_1 = 3.48076$, $c_2 = 2.2492$; bound $0.01228 \le 0.0125$)
+are certified. The documents state the spending split only; we computed both boundary pairs from
+it, and for $w = 1/2$ we chose the proportional split of the local level.
+\textbf{A DUE} (NCT03904693) declares fixed-dose combination (FDC) superiority ``only if both
+tests are statistically significant'' (\code{co\_primary} closure) and allows interim efficacy
+stopping with a Hwang--Shih--DeCani ($\gamma = -2$) spending function \citep{hwang1990group}. SAP
+Attachment~3 tabulates
+the boundaries $c_1 = 2.460657$, $c_2 = 2.026$ for its worked-example fraction $t = 26/51$, while
+Protocol v7 later plans $t = 100/170 = 10/17$. The certificate is for the tabulated boundaries
+applied at $t = 10/17$, where the verified bound gives $0.02442 \le 0.025$. It is conditional:
+recomputing the spending function at $t = 10/17$ gives different boundaries ($c_1 \approx 2.3749$,
+$c_2 \approx 2.0379$), whose exact level equals $0.025$ and would require conservative rounding to
+clear positive quadrature slack. At the SAP's own $t = 26/51$, \code{adaptcert-check} reports
+\code{gs\_boundary\_exceeds\_alpha}, and floating-point evaluation gives the exact level
+$0.0250039$, an excess of $3.9 \times 10^{-6}$ caused by rounding $c_2$ to three decimals.
+
+\paragraph{Screened trials: not certifiable from the public documents.}
+\begin{itemize}
+  \item \textbf{CanStem303C} (NCT02753127). It obtains stage-wise $p$-values ``from the increments
+  of the log-rank test statistics''. The interim may restrict the trial to the pSTAT3(+)
+  subpopulation by that population's hazard ratio, and the event-count rule ``may also consider
+  other factors including potential clinical benefits and operational feasibility'' (Protocol
+  Amendment~7.0, \S13.5). The decision therefore cannot be declared statistic-only, and the checker
+  rejects with \code{increments\_decision\_reads\_data}, the situation in which independent
+  increments no longer guarantee the level \citep{bauer2004modification,magirr2016sample}.
+  \item \textbf{IMPACT} (NCT04089579). It writes its inverse-normal weights as
+  $w_i = \sqrt{n_i/(n_1+n_2)}$, where $n_2$ is the quantity its sample-size re-estimation chooses.
+  As written, the weights are data dependent. The protocol's own conditional error function uses
+  equal weights, and the two are not reconciled in the document. A prespecified $t$ would be
+  certified.
+  \item \textbf{NAVIGATE} (NCT04365868). The posted protocol redacts the level, the information
+  fraction and the intersection test. The rejection names the missing intersection, and adding any
+  Bonferroni intersection test certifies it. A later SAP replaced the seamless design after FDA
+  feedback.
+\end{itemize}
+
+\subsection{Screened trials outside the DSL}\label{sec:eval-unrep}
+
+We did not encode the remaining 17 primary-screen trials: with the current DSL, any encoding would certify a
+different procedure from the one in the protocol (Table~\ref{tab:unrep}). For six, the public
+documents do not contain the procedure, which no extension of the DSL can resolve. The other
+eleven each need a new soundness theorem rather than new syntax, since every DSL feature must be
+backed by a proved bound. Seven of the seventeen also stop for efficacy at an interim
+(SCTA01, PANAMO in its first protocol version, AMARANTH, COURAGE-ALS, DREAMM-8, TG4001 and
+HYPERION); the verified two-stage boundary bound does not help them, because each has the primary
+obstacle listed in the table. We leave these extensions to future work
+(Section~\ref{sec:planned}).
+
+\begin{table}[!tbp]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}r>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\toprule
+Category & $n$ & Trials & Why outside the DSL \\
+\midrule
+Non-Bonferroni intersections & 5 &
+  SCTA01 \citep{scta012021protocol}, STOP-AKI \citep{stopaki2017sap},
+  IG1104 \citep{flebogamma2023sap}, Pimodivir FLZ3001 \citep{pimodivir2020flz3001sap},
+  PrecISE \citep{precise2024protocol} &
+  Simes, Dunnett, max-$T$/Hochberg, or stage-1 Bonferroni combined with one stage-2 $p$-value (plus CanStem303C's full Hochberg gatekeeping) \\
+Pooled promising-zone test & 3 &
+  PORTICO \citep{portico2023sap}, COURAGE-ALS \citep{courageals2023protocol},
+  DREAMM-8 \citep{dreamm82024protocol} &
+  No combination test: pooled mixed-model repeated-measures (MMRM) analysis, Chen--DeMets--Lan conventional test \citep{chen2004increasing}, or stratified log-rank over several looks \\
+Group-sequential only & 2 &
+  PANAMO \citep{panamo2021protocol}, HYPERION \citep{hyperion2024protocol} &
+  No adaptation (PANAMO), or promising-zone design replaced by group-sequential in an amendment (HYPERION) \\
+More than two stages & 1 &
+  AMARANTH \citep{amaranth2018protocol} &
+  Adds a later efficacy look beyond two stages (and posted SAP deletes the multiplicity graph) \\
+Procedure not in posted docs & 6 &
+  Blinatumomab \citep{blina2019protocol}, PRONOUNCE \citep{pronounce2021protocol},
+  TG4001 \citep{tg4001avelumab2023protocol}, REEF-D \citep{reefd2024protocol},
+  ABBV-4083 \citep{abbv40832021protocol}, Rifasutenizol \citep{rifasutenizol2023synopsis} &
+  Deferred to unposted/amended SAP or charter, deleted after enrollment stopped, synopsis only, or weights omitted (ABBV-4083 also tests an interim-selected arm at full level after a Part~1 test) \\
+\bottomrule
+\end{tabular}
+\caption{The 17 screened trials not encoded in the DSL, grouped by primary obstacle.}\label{tab:unrep}
+\end{table}
+
+Across the 25 primary-screen trials, the two most common obstacles are the class of non-Bonferroni
+intersection tests (six trials, counting CanStem303C) and documents that do not contain the
+adaptive procedure (six). The non-Bonferroni cases are not covered by our closed Simes and Dunnett
+closures, which apply the intersection test to the combined statistics: these trials apply Simes,
+Dunnett or Hochberg \citep{hochberg1988sharper} within stage~1 and combine the resulting
+intersection $p$-value with a
+stage-2 $p$-value, which needs a separate stage-wise soundness theorem
+(Section~\ref{sec:planned}). Interim efficacy stopping cuts across these categories: it
+occurs in nine primary-screen trials, counting earlier protocol versions as in our inclusion rule
+(A DUE and Vonoprazan-3002, certified with explicit two-stage boundaries, and the seven unencoded
+trials above), as well as in VALOR and Brightline-1. Beyond two stages it needs $K$-stage
+group-sequential boundaries and the joint normal law of the stage-wise statistics.
+
+The 9 remaining unencoded trials from the complementary screen
+(\code{examples/screen/expand\_review.csv}) reinforce the same distribution of obstacles. Two
+have more than two stages or multiple interim efficacy looks (WIZARD~201G, NCT03149003; PANTHER,
+NCT03268954), and one uses a stage-wise Simes intersection combined with a prior interim alpha
+spend (VIBRATO, NCT03395184). Three use pooled promising-zone sample-size re-estimation without a
+combination test (GRAPHITE, NCT03657160; COVA, NCT04472728; CD12 leronlimab, NCT04347239, whose
+SAP states that no type~I error adjustment is made). Finally, two rely on conditional or Bayesian
+combination rules outside the current DSL (CGAM, NCT02438826, switching between CHW and MMRM;
+BI~1819479, NCT06335303, combining Bayesian stratum $p$-values), and one defers its exact CHW
+weights to an unposted interim SAP (LIFT-AD, NCT04488419).
+
+\subsection{Patterns and AI-generated variants}
+
+The rest of the corpus in \code{examples/protocols/} consists of 15 \emph{literature design
+patterns} encoding the designs of
+\citet{bauer1994evaluation,cui1999modification,lehmacher1999adaptive,posch2005testing,bretz2006confirmatory,brannath2009confirmatory,klinglmueller2014adaptive,bretz2009graphical,muller2004general,magirr2016sample,pocock1977group,dunnett1955multiple}
+(including valid and invalid Dunnett and group-sequential boundary regression cases),
+and 24 \emph{AI-generated} variants authored by a large language model (LLM). Nineteen of the variants are invalid or
+outside the formalized fragment, and each one is rejected for a \emph{structural} reason:
+\begin{itemize}
+  \item interim-chosen weight options;
+  \item a stage-2 log-rank statistic that includes the interim cohort;
+  \item an explicit closure missing a dropped-arm intersection;
+  \item a time-to-event secondary followed to the end of the adaptively extended trial;
+  \item uncertified graphs;
+  \item Fisher parameters exceeding the budget, including one whose exact level exceeds $\alpha$ by
+  only $10^{-3}$;
+  \item log-rank increments with an interim decision that also reads other data, or combined with
+  reallocation or with Fisher's test;
+  \item an unspecified interim efficacy stop, an invalid group-sequential boundary, or an
+  under-adjusted Dunnett critical value.
+\end{itemize}
+All verdicts across the 58 protocols match the expected outcome (\code{examples/results.md},
+regenerated by \code{examples/run\_eval.sh}; Lean~4 v4.36.0, Mathlib revision \code{fc4f59e}, 14
+modules; checking all 58 protocols with an already built checker takes under 20 seconds on a laptop). The
+pattern and AI-generated entries serve as a regression suite; the published trials are the
+empirical evaluation. Because the authors wrote both the encodings and the expected verdicts, this
+agreement verifies end-to-end consistency of the checker; evaluating encoding reliability across
+independent statisticians is future work (Section~\ref{sec:planned}).
+
+\paragraph{Encoding workflow.} The checker operates on \emph{declared} structure: which cohorts
+the interim reads, which cohorts enter stage~2, and the stage-1 cut-offs. In our workflow, a
+statistician translates the protocol prose into these fields and records the source passages
+in each file; every certificate then lists \code{declared\_dataflow} among its explicit
+assumptions.
+
+\section{Limitations and Future Work}\label{sec:planned}
+
+The current formalization covers two-stage adaptive designs with weighted-Bonferroni, co-primary,
+closed Simes (under PRDS), and closed equicorrelated Dunnett closures, as well as explicit
+two-stage group-sequential efficacy boundaries. Our two screens of 41 real adaptive trials identify
+the main remaining extensions:
+\begin{itemize}
+  \item \textbf{$K$-stage designs ($K \ge 3$) and unposted boundaries.} Extending the Markov-kernel
+  model by induction to $K \ge 3$ stages with multivariate normal group-sequential boundaries would
+  cover multi-look trials such as AMARANTH, WIZARD~201G, and PANTHER; certifying VALOR would also
+  require its interim efficacy boundary, which is not public.
+  \item \textbf{Stage-wise intersection combination tests.} Several seamless trials (STOP-AKI,
+  Pimodivir FLZ3001, SCTA01, VIBRATO) apply Dunnett, Simes, or Bonferroni within stage~1 and then
+  combine the resulting intersection $p$-value with a single stage-2 $p$-value for the selected arm
+  \citep{posch2005testing,bretz2006confirmatory}. Formalizing stage-wise intersection combination
+  would complement our combined-statistic Simes and Dunnett closures.
+  \item \textbf{Richer adaptive combinations.} Multi-hypothesis Fisher combination, graph
+  re-planning after arm dropping, reallocation under log-rank increments, and protocol-level
+  necessity theorems for weights, closure, and statistic-only increments decisions remain open.
+  \item \textbf{Relaxing exact null premises.} \code{invNormal\_law} assumes exact conditional
+  normality of $Z_2$ and \code{bauerKoehne\_le} assumes exact uniformity of $p_1$; extending both
+  to one-sided stochastic dominance / super-uniformity would cover discrete and conservative tests.
+  More broadly, the null laws are assumed exact, while the analyses of the encoded trials (logistic
+  regression, log-rank, multiple comparison procedures and modelling (MCP-Mod;
+  \citealp{bretz2005combining}), Gehan--Wilcoxon)
+  are normal or uniform only asymptotically. For such analyses, a certificate establishes
+  error control under the asymptotic null model; a robustness lemma bounding the FWER by $\alpha$
+  plus the total-variation distance to the finite-sample joint null law would quantify any
+  finite-sample departure.
+  \item \textbf{Encoding reliability.} The guarantee depends on the declared structure. Measuring
+  how consistently independent statisticians translate the same protocols into the DSL would
+  quantify the main remaining practical risk.
+\end{itemize}
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Statistics in Lean~4.}
+\citet{deepmind2026formalpapers} formalize one-step preservation of regularity for Bretz graphs
+without order independence or FWER control, non-adaptive closed testing with simultaneous
+coverage of false-discovery envelopes, Stein's two-stage procedure with a data-dependent sample
+size, and e-processes with Ville's inequality. \citet{statlean2026} formalize Holm--Bonferroni
+bounds, e-values and conformal coverage. None of these states the conditional-error,
+combination-test or adaptive-closure obligations that an adaptive confirmatory protocol declares.
+\citet{brannath2026evalues} show on paper that conditional error functions and combination tests
+are formally equivalent to e-value based sequential tests; that equivalence is not mechanized, so
+the formalized Ville bound does not by itself discharge the guarantee of a declared adaptive design.
+
+\paragraph{Protocol languages with formal backends.}
+\code{StatClaim} \citep{manathunga2026statclaim} is the closest system: a declarative language for
+study designs whose Lean backend proves supported type~I error, FWER and power claims and grades
+evidence as proved, conditional, cited or author-declared, much as our verdicts separate proved
+and trusted content. Its proved methods center on exact binomial tests. Planned interim analyses
+are handled by a union bound over looks with each look's bound assumed, graphical procedures carry
+a cited guarantee, and adaptive sampling policies are listed as future work. AdaptCert proves
+what that design leaves cited or open for adaptive trials: strong FWER control for graphical
+procedures, the Conditional Error Principle, combination tests, two-stage group-sequential efficacy
+boundaries via verified bivariate normal quadrature, and adaptive closed testing (weighted
+Bonferroni, Simes under PRDS, and equicorrelated Dunnett), and it checks the data-flow and cut-off
+conditions they require. Multi-look ($K \ge 3$) group-sequential boundaries remain future work.
+
+\paragraph{Program logics and simulation guarantees.}
+Program logics such as \code{StatWhy} \citep{kawamoto2025statwhy} and its Python front-end
+\code{Why3-py} \citep{tanaka2026why3py} verify whether hypothesis-testing programs invoke tests
+correctly, and proof-carrying hypothesis testing \citep{rubindelanchy2026proof} certifies
+individual tests against assumption classes. Continuous Simulation Extension
+\citep{yang2022cse} turns grid simulations into rigorous bounds on strong type~I error for
+adaptive designs, including Bayesian selection designs outside our DSL; its guarantee rests on
+simulation and a model-shift bound rather than a machine-checked proof, and it evaluates a design's
+operating characteristics rather than checking a protocol's declared structure.
+In prior work we developed \code{dgptype} \citep{yang2026dgptype}, which certifies single-stage
+data-generating process assumptions in Lean~4; \code{Bridge} reuses its proved Gaussian $p$-value
+contract to discharge the null premise of \code{fwer\_le}.
+
+\code{AdaptCert} is the first machine-checked formalization of the
+Conditional Error Principle, adaptive combination tests, and adaptive closed testing for
+confirmatory clinical trials.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Confirmatory adaptive clinical trials rely on structural invariants---cohort separation, prefixed
+stage-1 cut-offs, prespecified combination weights, and complete closed testing---that are easy to
+violate or leave unstated in prose protocols. \code{AdaptCert} puts these invariants on a
+machine-checked foundation in Lean~4, with zero \code{sorry} placeholders and standard axioms
+only, and packages them into a verified protocol checker whose realizations are constrained by
+the protocol's own structure. Applied to 18 real trials, drawn from the literature and from two
+reproducible screens spanning \screenDocs{} posted ClinicalTrials.gov documents,
+\code{adaptcert-check} certifies 13 designs: seven directly from the posted parameters and six
+with additional assumptions, reconstructed parameters or restricted scope. It flags structural
+and specification gaps in posted protocols, and for each error-rate claim it separates what is
+proved from where the remaining uncertainty lies: in the listed assumptions and in the
+correspondence between the encoding and the trial.
+
+\section*{Code and data availability}
+The Lean formalization, the \code{adaptcert-check} command-line tool, all 58 protocol encodings
+with their source citations, the evaluation runner, and the screening scripts with their outputs
+and per-candidate decisions are available at
+\url{https://github.com/yangleicq/adaptcert} under the Apache-2.0 license.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

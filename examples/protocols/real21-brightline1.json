@@ -1,0 +1,95 @@
+{
+ "origin": "published-trial",
+ "source": "brightline1_2024protocol",
+ "description": "Brightline-1 (NCT05218499; Boehringer Ingelheim; brigimadlin 30 mg / 45 mg vs doxorubicin in dedifferentiated liposarcoma; seamless Phase 2/3; found via EuropePMC literature sweep). Sources: Protocol c35654143-06 (02 May 2024, Prot_003.pdf, pp. 7-8, 91, 122-123) and SAP (SAP_004.pdf, pp. 29-30). Level: one-sided 2.5% (alpha = 1/40). Combination: Lehmacher-Wassmer weighted inverse-normal combination test on PFS combining disjoint Phase II (Stage 1, planned 120 PFS events) and Phase III (Stage 2, planned 65 PFS events) cohorts with fixed weights w1 = sqrt(0.64), w2 = sqrt(0.36) (t = 16/25) and prefixed stage-1 event cut-off. Multiplicity: two-dose PFS Holm graph (local weights 1 and 1/2). Interim efficacy stopping: Protocol pp. 7, 91, 123 specifies user-defined alpha spending of 0.0005 at interim and 0.0245 at final (c1 = 3.29053, c2 = 1.9686 for weight 1; proportional 0.00025/0.01225 split giving c1 = 3.48076, c2 = 2.2492 for weight 1/2). Both boundary pairs were computed by the authors from the stated spending; the proportional split for the weight-1/2 intersection is an assumption not stated in the documents (conditional encoding). Verified bivariate normal bound certifies both boundaries (0.02454 <= 0.025 and 0.01228 <= 0.0125; CERTIFIED via protocol_sound_invNormal_gs).",
+ "expected": "CERTIFIED",
+ "protocol": {
+  "name": "Brightline-1",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1: PFS brigimadlin 30 mg vs doxorubicin",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2: PFS brigimadlin 45 mg vs doxorubicin",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 2
+    },
+    {
+     "num": 1,
+     "den": 2
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 16,
+     "den": 25
+    }
+   }
+  },
+  "cohorts": [
+   "phase2_patients",
+   "phase3_patients"
+  ],
+  "interim_reads": [
+   "phase2_patients"
+  ],
+  "stage2_uses": [
+   "phase3_patients"
+  ],
+  "adaptations": [
+   "drop_arms"
+  ],
+  "interim_efficacy_stop": {
+   "boundaries": [
+    {
+     "weight": { "num": 1, "den": 1 },
+     "c1": { "num": 329053, "den": 100000 },
+     "c2": { "num": 19686, "den": 10000 }
+    },
+    {
+     "weight": { "num": 1, "den": 2 },
+     "c1": { "num": 348076, "den": 100000 },
+     "c2": { "num": 22492, "den": 10000 }
+    }
+   ]
+  }
+ }
+}

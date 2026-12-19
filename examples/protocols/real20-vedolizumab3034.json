@@ -1,0 +1,82 @@
+{
+ "origin": "published-trial",
+ "source": "vedolizumab3034_2020sap",
+ "description": "Vedolizumab-3034 (NCT03234907; Takeda; vedolizumab IV vs placebo in Chinese participants with Crohn's disease; Phase 3; found via EuropePMC literature sweep, missed by original CT.gov registry queries). Sources: Protocol (Prot_000.pdf) and Statistical Analysis Plan (05 Oct 2020, SAP_001.pdf), p. 31 and s7.12. Level: FWER 0.05 two-sided, encoded one-sided 0.025 (alpha = 1/40) for favourable signed crossings only. Conditional certificate: the SAP (pp. 31-32) uses actual interim allocation counts; applying the fixed-fraction theorem requires the null model to hold given those counts. The SAP's selected-primary gate can only restrict rejections of this directional Holm procedure. Combination: 'Cui-Hung-Wang (CHW) weighted test statistic will be employed in the final analysis to strong control familywise type I error rate (FWER) of 0.05 (2-sided)', combining independent Stage 1 (N1) and Stage 2 (N2*) signed CMH z-statistics with weights fixed by the information fraction relative to originally planned NT = 204 (encoded as t = 1/2; verdict holds for any fixed t in [0, 1]). Interim: futility stop, promising-zone stepwise SSR, and optional modification of primary endpoint between Week 10 enhanced clinical response (ECR) and Week 10 clinical remission; no interim efficacy stop. Multiplicity: closed test over {H1: Week 10 ECR, H2: Week 10 clinical remission} where the intersection rejects at 2-sided p < 0.025 (one-sided 0.0125) for either endpoint and each elementary hypothesis rejects at 2-sided p < 0.05 (one-sided 0.025), i.e. a 2-hypothesis Holm graph w = (1/2, 1/2), g12 = g21 = 1. Cohorts: disjoint Stage 1 and Stage 2 subjects; fixed per-patient Week-10 visit cut-off (prefixed). Verdict: CERTIFIED.",
+ "expected": "CERTIFIED",
+ "expected_violations": [],
+ "protocol": {
+  "name": "Vedolizumab-3034",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "H1: Week 10 enhanced clinical response (ECR)",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "H2: Week 10 clinical remission",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "graph",
+   "weights": [
+    {
+     "num": 1,
+     "den": 2
+    },
+    {
+     "num": 1,
+     "den": 2
+    }
+   ],
+   "transitions": [
+    [
+     {
+      "num": 0,
+      "den": 1
+     },
+     {
+      "num": 1,
+      "den": 1
+     }
+    ],
+    [
+     {
+      "num": 1,
+      "den": 1
+     },
+     {
+      "num": 0,
+      "den": 1
+     }
+    ]
+   ]
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1_subjects",
+   "stage2_subjects"
+  ],
+  "interim_reads": [
+   "stage1_subjects"
+  ],
+  "stage2_uses": [
+   "stage2_subjects"
+  ],
+  "adaptations": [
+   "sample_size"
+  ]
+ }
+}

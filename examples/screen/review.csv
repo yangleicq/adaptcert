@@ -1,0 +1,34 @@
+nct,decision,reason
+NCT01265849,exclude,citation only: Cui-Hung-Wang appears only in the reference list
+NCT02028507,exclude,citation only: Cui-Hung-Wang appears only in the reference list
+NCT02176863,include,IG1104: Posch-Bauer closed test with weighted inverse normal combination (scanned documents; found by OCR)
+NCT02182440,include,STOP-AKI: inverse normal combination test with Bauer-Koehne closed testing
+NCT02245737,include,AMARANTH: weighted inverse normal (Lehmacher-Wassmer) over two cohorts with promising-zone SSR
+NCT02515942,exclude,citation only: Cui-Hung-Wang appears only in the reference list
+NCT02663908,include,PRONOUNCE: sample size reassessment using the inverse normal method
+NCT02718417,exclude,citation only: Cui-Hung-Wang appears only in the reference list
+NCT02753127,include,CanStem303C: inverse normal combination of stage-wise log-rank increments
+NCT02910063,include,blinatumomab: promising-zone sample-size re-estimation
+NCT03260023,include,TG4001: Cui-Hung-Wang approach with promising-zone event increase
+NCT03376321,include,pimodivir: inverse-normal combination tests of stage-wise p-values
+NCT03381196,include,pimodivir: inverse-normal combination test of stage-wise p-values
+NCT03904693,include,A DUE: inverse normal combination (Lehmacher-Wassmer) with SSR
+NCT04089579,include,IMPACT: inverse normal combination with conditional error SSR
+NCT04129931,include,PrecISE: inverse normal combination with subgroup dropping
+NCT04198363,include,vonoprazan H. pylori: Cui-Hung-Wang test after SSR
+NCT04333420,include,PANAMO: inverse normal weights (Bauer-Koehne cited)
+NCT04365868,include,NAVIGATE: inverse normal combination in a seamless 2b/3 design
+NCT04484623,include,DREAMM-8: promising-zone event increase
+NCT04535544,include,REEF-D: weighted inverse normal combination method for the primary analysis (removed in a later amendment)
+NCT04644185,include,SCTA01: inverse normal combination test with Bauer-Koehne closed testing
+NCT04811092,include,HYPERION: promising-zone event increase (replaced by a group-sequential design in a later amendment)
+NCT04913610,include,ABBV-4083: inverse normal combination test of Part 1 and Part 2 p-values
+NCT04932291,include,PORTICO: promising-zone sample-size increase
+NCT04944784,include,COURAGE-ALS: promising-zone sample-size increase
+NCT04945460,exclude,abbreviation list only: CHW defined but not used in the text
+NCT05162586,include,WILLOW: inverse normal combination with Lehmacher weights
+NCT05857163,include,rifasutenizol: promising-zone sample-size re-estimation
+NCT05958407,include,ADHAND: inverse normal combination test with equal weights
+NCT06403852,exclude,unrelated use: inverse normal CDF in a psychophysics measure
+NCT06784947,exclude,unrelated use: HIV antigen/antibody combination test
+NCT06956170,duplicate,Japanese-population addendum of the DREAMM-8 protocol 207499 (NCT04484623)

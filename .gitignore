@@ -1,0 +1,27 @@
+# Lean build artifacts
+lean/.lake/
+*.olean
+*.ilean
+*.trace
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Python / OS
+__pycache__/
+*.pyc
+.DS_Store
+
+# Built paper
+paper/main.pdf
+
+# arXiv bundle
+paper/arxiv.tar.gz
