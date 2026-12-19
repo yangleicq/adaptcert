@@ -19,11 +19,14 @@ multiplicity layer and with the proved null p-value contracts of
 A proof guarantees its conclusion only relative to its hypotheses. AdaptCert separates the two:
 
 - **Proved (within the formal model):** procedure logic and multiplicity. This covers closed-testing
-  completeness, order independence of graphical rejection, intersection weight budgets, and the
+  completeness, order independence of the graph update and FWER control for every rejection
+  order, intersection weight budgets, and the
   passage from conditional to unconditional error. The ordinary inverse-normal graphical
   shortcut covers every valid rejection order without reallocation. Explicit group-sequential
   boundaries and reallocated tests are certified via closed testing, not that shortcut.
-  Closed Simes requires PRDS; Dunnett requires the equicorrelated Gaussian maximum bound.
+  Closed Simes requires PRDS (in a form that needs exactly uniform true-null p-values); Dunnett
+  requires the equicorrelated Gaussian maximum bound for the realized statistics. All tests are
+  one-sided.
 - **Explicit and auditable (assumed, stated as Lean hypotheses):** every remaining premise appears
   in a theorem's signature. Examples are conditional super-uniformity of stage-2 p-values
   (`CondSuperUniform`, *p-clud*), the conditional error bound `hcond`, the error budget
@@ -40,7 +43,7 @@ A proof guarantees its conclusion only relative to its hypotheses. AdaptCert sep
 
 | Theorem | File | Statement |
 |---|---|---|
-| `condError_le` | `AdaptCert/ConditionalError.lean` | **Müller–Schäfer Conditional Error Principle (2004):** under any two-stage adaptive law `μ₁ ⊗ₘ κ`, if conditional type I error given stage-1 data `ω₁` is bounded a.e. by `A ω₁` with `∫⁻ A ∂μ₁ ≤ α`, then unconditional type I error is at most `α`. |
+| `condError_le` | `AdaptCert/ConditionalError.lean` | **Müller–Schäfer Conditional Error Principle (2004), integration step:** under any two-stage adaptive law `μ₁ ⊗ₘ κ`, if conditional type I error given stage-1 data `ω₁` is bounded a.e. by `A ω₁` with `∫⁻ A ∂μ₁ ≤ α`, then unconditional type I error is at most `α`. `A` is a premise; `preCondError_lintegral_le` derives it from a pre-planned graph. |
 | `combTest_le` | `AdaptCert/ConditionalError.lean` | **Combination-test soundness:** under conditional super-uniformity (`CondSuperUniform κ p₂`, *p-clud*), any stage-1-determined stage-2 rejection threshold `τ ω₁` with `∫⁻ ofReal (τ ω₁) ∂μ₁ ≤ α` controls unconditional type I error at `α`. |
 | `naive_retest_prob`, `naive_retest_inflates` | `AdaptCert/ConditionalError.lean` | **Constructive counterexample:** a naive two-stage peek-and-retest rule on independent `U[0, 1]` stage p-values has exact type I error `2α - α² > α` for every `0 < α < 1`. |
 | `jointLaw_eq_prod`, `invNormal_law`, `invNormal_exact` | `AdaptCert/InverseNormal.lean` | **Inverse-normal combination test** (Lehmacher–Wassmer 1999; Cui–Hung–Wang 1999): with constant weights `w₁² + w₂² = 1`, `w₁Z₁ + w₂Z₂ ~ N(0,1)` exactly under any adaptive stage-2 kernel whose `Z₂` is `N(0,1)` given stage 1. Independence is derived, not assumed. |
@@ -48,19 +51,19 @@ A proof guarantees its conclusion only relative to its hypotheses. AdaptCert sep
 | `condSuperUniform_of_design`, `adaptive_design_combTest_le` | `AdaptCert/PClud.lean` | ***p-clud* derived:** if stage-2 data see stage 1 only through the chosen design (`ν : Kernel D Ω₂`, enforced by the type) and each design's stage-2 test is valid, conditional super-uniformity holds. |
 | `pipeline_not_condSuperUniform`, `pipeline_inflates` | `AdaptCert/PClud.lean` | **Counterexample (reused stage-1 patients):** *p-clud* fails and the error is `2α` while the conditional-error budget is exactly `α`. |
 | `dataDependentWeights_budget_fails`, `dataDependentWeights_inflates` | `AdaptCert/Counterexamples.lean` | **Counterexample (interim choice of combination weights):** *p-clud* holds, the budget fails, error `2α − α²`. |
-| `omitClosure_fwer_inflates`, `bonferroniClosure_fwer_le` | `AdaptCert/Counterexamples.lean` | **Counterexample (omitted closure after arm selection):** FWER `2α − α²`; the Bonferroni-closed family stays `≤ α`. |
-| `adaptive_closed_fwer_le` | `AdaptCert/AdaptiveClosure.lean` | **Adaptive closed testing** (Posch et al. 2005; Bretz et al. 2006; Brannath et al. 2009): closed testing with intersection-level conditional error control achieves strong FWER `≤ α` under arbitrary stage-1-dependent arm dropping or enrichment. |
+| `omitClosure_fwer_inflates`, `bonferroniClosure_fwer_le` | `AdaptCert/Counterexamples.lean` | **Counterexample (omitted adjusted intersection test):** testing the intersection of two true nulls at the unadjusted level gives FWER `2α − α²`; the Bonferroni-closed family stays `≤ α`. No adaptation or arm selection is modelled. |
+| `adaptive_closed_fwer_le` | `AdaptCert/AdaptiveClosure.lean` | **Adaptive closed testing** (Posch et al. 2005; Bretz et al. 2006; Brannath et al. 2009): closed testing with intersection-level conditional error control achieves strong FWER `≤ α` under arbitrary stage-1-dependent arm dropping or enrichment, given a conditional error function for the true-null intersection with `∫⁻ A ≤ α` (a premise). |
 | `graph_run_closed`, `rejectsSome_subset_closed` | `AdaptCert/AdaptiveClosure.lean` | Every rejection of the sequentially rejective graphical procedure is a rejection of the closed weighted-Bonferroni test. |
 | `preCondError_lintegral_le`, `adaptive_graph_fwer_le`, `graph_fwer_le_prod` | `AdaptCert/AdaptiveClosure.lean` | **Adaptive graphical designs** (Klinglmueller, Posch & König 2014): the conditional error budget computed from a `Certified` pre-planned graph integrates to `≤ α`, and any adaptation that respects it at the interim keeps strong FWER `≤ α`. |
 | `checkProtocol_eq_nil_iff`, `protocol_sound_invNormal`, `protocol_sound_fisher` | `AdaptCert/Protocol.lean` | **Protocol checker soundness:** the checker accepts exactly the protocols meeting its specification, and every accepted inverse-normal (`m` hypotheses, graph or explicit closure, optional reallocation) or Fisher (`m = 1`) protocol controls strong FWER at its `alpha` in every realization admitted by its structure. Realizations are indexed by the protocol, so the proof consumes every check except `alpha < 1` and, in log-rank increments mode, the requirement that every referenced cohort be declared (both well-formedness), and the exclusion of an interim efficacy stop without explicit boundaries (scope; explicit two-stage boundaries go through `protocol_sound_invNormal_gs`). |
 | `flow_check_necessary`, `cutoff_check_necessary` | `AdaptCert/Protocol.lean` | A protocol failing only the information-flow (resp. stage-1 cut-off) check has a realization of its own type with error above its level. |
 | `incr_joint_law`, `InvNormalData.pvalueWith_superUniform_incr` | `AdaptCert/Protocol.lean` | **Stage-wise log-rank increments** (Wassmer 2006): if, for every fixed design, the increment is `N(0,1)` and independent of the interim statistics, and the interim decision is a function of those statistics only (Bauer & Posch 2004; Magirr et al. 2016), the combined statistic stays exactly `N(0,1)` under the adaptive design (countable design space). |
-| `Protocol.localTest_subset_bonf` | `AdaptCert/Protocol.lean` | **Co-primary (intersection–union) claims:** the "all p-values ≤ α" local test lies inside a weighted-Bonferroni test with budget 1, so the claim is a closed test with strong FWER control. |
+| `Protocol.localTest_subset_bonf`, `protocol_sound_invNormal_gs_coPrimary` | `AdaptCert/Protocol.lean` | **Co-primary (intersection–union) claims:** the "all p-values ≤ α" local test lies inside a weighted-Bonferroni test with budget 1, so the claim is a closed test with strong FWER control; with group-sequential boundaries, the "every hypothesis crosses" procedure inherits the bound of `protocol_sound_invNormal_gs`. |
 | `GroupSeq.gs_prob_le_gsUpperBound`, `invNormal_gs_le`, `protocol_sound_invNormal_gs` | `AdaptCert/GroupSeq.lean`, `AdaptCert/Protocol.lean` | **Two-stage group-sequential efficacy stopping:** verified rational upper bound on `P(Z₁ ≥ c₁ ∨ √t Z₁ + √(1−t) Z₂ ≥ c₂)` (Hermite–Hadamard quadrature + Mills' ratio + 6000-step backward sweep, error ≈ `2e-7`) and strong FWER control for two-stage inverse-normal designs with explicit boundaries. |
-| `simes_le`, `adaptive_simes_closed_fwer_le`, `protocol_sound_invNormal_simes` | `AdaptCert/Simes.lean`, `AdaptCert/Protocol.lean` | **Closed Simes / Hommel (`m = 2`) under PRDS:** Benjamini–Yekutieli Simes inequality under PRDS and strong FWER control for adaptive closed Simes designs. |
-| `Dunnett.dunnett_integral_le_upper`, `adaptive_dunnett_closed_fwer_le`, `protocol_sound_invNormal_dunnett` | `AdaptCert/Dunnett.lean`, `AdaptCert/Protocol.lean` | **Closed equicorrelated Dunnett:** verified rational upper bound on `P(max Z_j ≥ d_k)` (2400-step forward sweep, error ≈ `1.1e-4`) and strong FWER control for adaptive closed Dunnett designs. |
-| `fwer_le`, `certified_of_valid`, `remove_comm`, `certify_iff` | `AdaptCert/{Graph,Bretz,Soundness}.lean` | Single-stage graphical multiplicity certification and strong FWER control over all rejection orders. |
-| `fwer_gaussianPValues` | `AdaptCert/Bridge.lean` | End-to-end composition with `dgptype`'s proved `NullsUniform` contract for Gaussian p-value models. |
+| `simes_le`, `adaptive_simes_closed_fwer_le`, `protocol_sound_invNormal_simes` | `AdaptCert/Simes.lean`, `AdaptCert/Protocol.lean` | **Closed Simes under PRDS (any `m`; Hommel for `m = 2`):** Benjamini–Yekutieli Simes inequality under PRDS, in a form that requires exactly uniform true-null p-values, and strong FWER control for adaptive closed Simes designs. |
+| `Dunnett.dunnett_integral_le_upper`, `adaptive_dunnett_closed_fwer_le`, `protocol_sound_invNormal_dunnett` | `AdaptCert/Dunnett.lean`, `AdaptCert/Protocol.lean` | **Closed equicorrelated Dunnett:** verified rational upper bound on `P(max Z_j ≥ d_k)` (2400-step forward sweep over `[-6, 6]`, Mills-ratio tails, error ≈ `1.1e-4`) and strong FWER control for adaptive closed Dunnett designs, given the equicorrelated Gaussian bound for the realized combined statistics (a premise: same correlation in both stages, known variances). |
+| `fwer_le`, `certified_of_valid`, `remove_comm`, `certify_iff` | `AdaptCert/{Graph,Bretz,Soundness}.lean` | Single-stage graphical multiplicity certification, order independence of the graph update, and strong FWER control for every rejection order. |
+| `fwer_gaussianPValues` | `AdaptCert/Bridge.lean` | End-to-end composition with `dgptype`'s proved `NullsUniform` contract for Gaussian p-value models (point nulls `μ_i = 0`). |
 
 Every theorem depends only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`),
 verified by `lean/scripts/check_axioms.sh` (also run in CI).
@@ -160,7 +163,9 @@ flowchart TB
     patients) changes the proof obligations.
 
   It returns either `CERTIFIED`, with the theorems it rests on, the assumptions still trusted
-  (including `declared_dataflow`: the declaration matches what the analysis does), and the
+  (including `declared_dataflow`: the declaration matches what the analysis does;
+  `declared_adaptations`: reallocation and interim efficacy stops are declared; `one_sided_tests`;
+  and the `dropped_arms` convention), and the
   out-of-scope items; or `REJECTED`, where each violation names the theorem that justifies it
   and its `basis`: `counterexample` (proved inflation), `condition_unmet` (a sufficient
   condition fails), `unsupported` (outside the formalized fragment) or `invalid_specification`.

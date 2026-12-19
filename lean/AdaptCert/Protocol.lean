@@ -1551,8 +1551,9 @@ theorem protocol_sound_invNormal_graph {m : ℕ} (P : Protocol m) {w : WeightSpe
     For an accepted protocol with explicit interim efficacy stopping boundaries `entries` and
     fixed information fraction `t`, the closed test whose local test of `H_J` rejects iff some
     `j ∈ J` with `w_j(J) > 0` crosses its interim boundary `c₁` or final boundary `c₂` controls
-    strong FWER at `P.alpha` over every admitted realization (and for a co-primary claim, the
-    smaller intersection–union rejection region inherits the same bound). -/
+    strong FWER at `P.alpha` over every admitted realization. For a co-primary claim these local
+    tests are those of a fixed sequence (weight `1` on the smallest index of `J`); the
+    intersection–union procedure itself is covered by `protocol_sound_invNormal_gs_coPrimary`. -/
 theorem protocol_sound_invNormal_gs {m : ℕ} (P : Protocol m) {t : ℚ}
     {entries : List (ℚ × ℚ × ℚ)}
     (hcomb : P.combination = .inverseNormal (.fixed t))
@@ -1660,6 +1661,40 @@ theorem protocol_sound_invNormal_gs {m : ℕ} (P : Protocol m) {t : ℚ}
         have hw1r : (∑ j ∈ R.I0, (wt j : ℝ)) ≤ 1 := by exact_mod_cast hw1
         have hαr : (0 : ℝ) ≤ (P.alpha : ℝ) := by exact_mod_cast hα0.le
         nlinarith
+
+/-- **Co-primary group-sequential soundness.**
+    For an accepted co-primary protocol with explicit interim efficacy boundaries, let
+    `(c₁, c₂)` be the boundaries declared for local weight `1`. The intersection–union ("all must
+    win") procedure rejects all hypotheses together iff *every* hypothesis crosses its interim
+    boundary `c₁` or its final boundary `c₂`, and rejects nothing otherwise; as a closed test its
+    local test of every `H_J` is that event. This event lies inside the local test of
+    `protocol_sound_invNormal_gs` (the smallest index of `J` crosses), so the procedure controls
+    strong FWER at `P.alpha` over every admitted realization. -/
+theorem protocol_sound_invNormal_gs_coPrimary {m : ℕ} (P : Protocol m) {t : ℚ}
+    {entries : List (ℚ × ℚ × ℚ)} {c₁ c₂ : ℚ}
+    (hcomb : P.combination = .inverseNormal (.fixed t))
+    (hgs : P.interimEfficacyStop = .boundaries entries)
+    (hcl : P.closure = .coPrimary)
+    (hb : lookupGsBoundary entries 1 = some (c₁, c₂))
+    (hcheck : checkProtocol P = [])
+    {Ω₁ Ω₂ D : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂] [MeasurableSpace D]
+    (R : InvNormalRealization P Ω₁ Ω₂ D) :
+    let allCross : Set (Ω₁ × Ω₂) := {ω | ∀ j, (c₁ : ℝ) ≤ R.Z₁ (R.d ω.1) ω.1 j ∨
+        (c₂ : ℝ) ≤ R.toInvNormalData.stat (.fixed t) R.d ω j}
+    R.law (ClosedRejectsSome (fun _ => allCross) R.I0) ≤ ENNReal.ofReal (P.alpha : ℝ) := by
+  intro allCross
+  refine le_trans (measure_mono ?_) (protocol_sound_invNormal_gs P hcomb hgs hcheck R)
+  rintro ω ⟨i, hi, hω⟩
+  refine ⟨i, hi, fun J hiJ => ?_⟩
+  have hJ : J.Nonempty := ⟨i, hiJ⟩
+  have hall : ω ∈ allCross := hω J hiJ
+  have hw : coPrimaryW J (J.min' hJ) = 1 := by
+    simp [coPrimaryW, Finset.coe_min' hJ]
+  simp only [hcl, ClosureSpec.weights]
+  refine Set.mem_biUnion (x := J.min' hJ) ?_ ?_
+  · simp [J.min'_mem hJ, hw]
+  · rw [hw, hb]
+    exact hall (J.min' hJ)
 
 /-- **Closed Simes soundness under PRDS.**
     For an accepted inverse-normal protocol with `closure = .simes`, if the combined p-values

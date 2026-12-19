@@ -53,7 +53,12 @@ def IsDecreasingEvent (q : Ω → Fin m → ℝ) (E : Set Ω) : Prop :=
 /-- **Positive Regression Dependence on a Subset (PRDS)** of p-values `q` on `J` under `μ`:
     for every `j ∈ J`, every `q`-decreasing measurable event `E`, and every `0 < u ≤ v`,
     `μ (E ∩ {q j ≤ v}) / v ≤ μ (E ∩ {q j ≤ u}) / u`.
-    (For uniform `q j`, `μ {q j ≤ u} = u`, so this is `P(E | q j ≤ v) ≤ P(E | q j ≤ u)`.) -/
+    (For uniform `q j`, `μ {q j ≤ u} = u`, so this is `P(E | q j ≤ v) ≤ P(E | q j ≤ u)`.)
+    Because it divides by the thresholds rather than by `μ {q j ≤ ·}`, the condition with
+    `E = univ` and `v = 1` gives `μ {q j ≤ u} ≥ u μ {q j ≤ 1}`: for super-uniform p-values in
+    `[0, 1]` it forces each `q j` (`j ∈ J`) to be exactly `U[0,1]`. For such p-values it follows
+    from the usual PRDS condition (Benjamini & Yekutieli 2001); conservative or discrete
+    p-values are not covered. -/
 def PRDS (μ : Measure Ω) (q : Ω → Fin m → ℝ) (J : Finset (Fin m)) : Prop :=
   ∀ j ∈ J, ∀ E : Set Ω, MeasurableSet E → IsDecreasingEvent q E →
     ∀ u v : ℝ, 0 < u → u ≤ v →

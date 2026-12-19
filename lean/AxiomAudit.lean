@@ -95,6 +95,7 @@ Lean's standard axioms `propext`, `Classical.choice`, and `Quot.sound` (no `sorr
 #print axioms AdaptCert.GroupSeq.gs_prob_le_gsUpperBound
 #print axioms AdaptCert.invNormal_gs_le
 #print axioms AdaptCert.protocol_sound_invNormal_gs
+#print axioms AdaptCert.protocol_sound_invNormal_gs_coPrimary
 #print axioms AdaptCert.simes_le
 #print axioms AdaptCert.adaptive_simes_closed_fwer_le
 #print axioms AdaptCert.protocol_sound_invNormal_simes

@@ -38,7 +38,8 @@ is the trial's guarantee on the uncertainty of its conclusion. Adaptive designs 
 risk, because interim decisions react to the same data the bound describes, and the conditions
 that preserve it are checked by hand. We present \code{AdaptCert}, a Lean~4 formalization of
 adaptive clinical trial theory that uses only Lean's standard axioms. It proves the
-M\"uller--Sch\"afer conditional error principle,
+M\"uller--Sch\"afer conditional error principle (deriving the conditional error budget from the
+pre-planned design for graphical procedures),
 inverse-normal and Bauer--K\"ohne Fisher combination tests, two-stage group-sequential stopping,
 and strong family-wise error rate (FWER) control for adaptive closed testing (weighted Bonferroni,
 graphical, and co-primary procedures, plus Simes and Dunnett under their respective dependence
@@ -125,8 +126,10 @@ a machine-checked foundation. Our contributions are:
   outcome. Any adaptation that is a measurable function of the stage-1 data is then captured by
   composing the stage-1 law with this kernel in Lean's mathematical library, Mathlib
   (Section~\ref{sec:background}).
-  \item \textbf{Machine-checked core theorems.} We prove the M\"uller--Sch\"afer Conditional Error
-  Principle (\code{condError\_le}), the exact null law of the inverse-normal combination test under
+  \item \textbf{Machine-checked core theorems.} We prove the integration step of the
+  M\"uller--Sch\"afer Conditional Error Principle (\code{condError\_le}) and, for graphical
+  designs, derive its conditional error budget from the pre-planned design
+  (\code{preCondError\_lintegral\_le}); we also prove the exact null law of the inverse-normal combination test under
   arbitrary adaptation (\code{invNormal\_law}), and the Bauer--K\"ohne bound for Fisher's
   combination test with early stopping (\code{bauerKoehne\_le}). We also derive \emph{$p$-clud}
   from an information-flow model (\code{condSuperUniform\_of\_design}) and prove strong FWER
@@ -137,9 +140,10 @@ a machine-checked foundation. Our contributions are:
   and using a design-dependent stage-1 cut-off can each inflate the error.
   \item \textbf{Composition with graphical multiplicity and data-generating-process (DGP)
   certification.} We formalize a
-  graphical multiplicity layer (including exact order independence \code{remove\_comm} and strong
-  FWER control \code{fwer\_le}) and compose it with \code{dgptype} \citep{yang2026dgptype} to
-  discharge distributional null assumptions.
+  graphical multiplicity layer (including order independence of the graph update,
+  \code{remove\_comm}, and strong FWER control for every rejection order, \code{fwer\_le}) and
+  compose it with \code{dgptype} \citep{yang2026dgptype} to discharge distributional null
+  assumptions for Gaussian point nulls.
   \item \textbf{A verified protocol checker.} \code{adaptcert-check} automatically checks a
   structured protocol description (cohort-level data flow, weight specification, intersection
   tests, adaptation kinds, and interim boundaries). Its soundness theorems hold for every
@@ -334,7 +338,7 @@ Theorem & Module & Statement \\
 Theorem & Module & Statement \\
 \midrule
 \endhead
-\code{condError\_le} & \code{ConditionalError} & M\"uller--Sch\"afer Conditional Error Principle for any stage-2 kernel $\kappa$. \\
+\code{condError\_le} & \code{ConditionalError} & Integration step of the M\"uller--Sch\"afer Conditional Error Principle for any stage-2 kernel $\kappa$: a conditional rejection probability a.e.\ at most $A(\omega_1)$ with $\int A\,d\mu_1 \le \alpha$ gives error $\le \alpha$. $A$ is a premise; \code{preCondError} derives it from a pre-planned graph. \\
 \code{combTest\_le} & \code{ConditionalError} & Threshold combination-test soundness under \code{CondSuperUniform} (\emph{$p$-clud}). \\
 \code{naive\_retest\_inflates} & \code{ConditionalError} & Naive two-stage re-testing has exact error $2\alpha - \alpha^2 > \alpha$ for $0<\alpha<1$. \\
 \code{invNormal\_law}, \code{invNormal\_exact} & \code{InverseNormal} & For stage-wise $z$-statistics $Z_1, Z_2$ and constant weights $w_1^2+w_2^2=1$, $w_1Z_1+w_2Z_2 \sim N(0,1)$ exactly under any adaptive stage-2 kernel with conditionally standard normal $Z_2$; independence is derived. \\
@@ -342,21 +346,22 @@ Theorem & Module & Statement \\
 \code{condSuperUniform\_of\_design} & \code{PClud} & \emph{$p$-clud} derived when stage-2 data depend on stage~1 only through the chosen design. \\
 \code{pipeline\_inflates} & \code{PClud} & Reusing stage-1 patients in stage~2 breaks \emph{$p$-clud} and doubles the error while the conditional error budget holds. \\
 \code{dataDependentWeights\_inflates} & \code{Counterexamples} & Interim choice of combination weights: \emph{$p$-clud} holds, budget fails, error $2\alpha-\alpha^2$. \\
-\code{omitClosure\_fwer\_inflates} & \code{Counterexamples} & Omitting the Bonferroni-adjusted intersection after arm selection: FWER $2\alpha-\alpha^2$. \\
-\code{adaptive\_closed\_fwer\_le} & \code{AdaptiveClosure} & Strong FWER $\le \alpha$ for adaptive closed testing (arm dropping / enrichment). \\
+\code{omitClosure\_fwer\_inflates} & \code{Counterexamples} & Testing the intersection of two true nulls at the unadjusted level (no Bonferroni-adjusted intersection test): FWER $2\alpha-\alpha^2$. The example has no adaptation or arm selection. \\
+\code{adaptive\_closed\_fwer\_le} & \code{AdaptiveClosure} & Strong FWER $\le \alpha$ for adaptive closed testing (arm dropping / enrichment), given a conditional error function for the true-null intersection that integrates to at most $\alpha$ (a premise). \\
 \code{graph\_run\_closed} & \code{AdaptiveClosure} & On a certified graph, each shortcut rejection using ordinary $p$-values is also a closed weighted-Bonferroni rejection. \\
 \code{preCondError\_lintegral\_le}, \code{adaptive\_graph\_fwer\_le} & \code{AdaptiveClosure} & Conditional error budget computed from a \code{Certified} pre-planned graph integrates to $\le\alpha$; any adaptation respecting it keeps strong FWER $\le \alpha$. \\
 \code{log\_le\_logUpper} & \code{Protocol} & Decidable rational upper bound on $\log x$ ($x \ge 1$) used for the Fisher budget. \\
 \code{checkProtocol\_eq\_nil\_iff} & \code{Protocol} & The checker accepts exactly the protocols meeting its declarative specification. \\
-\code{protocol\_sound\_invNormal}, \code{protocol\_sound\_fisher} & \code{Protocol} & Every accepted protocol controls strong FWER at its level in every realization admitted by its declared structure. \\
+\code{protocol\_sound\_invNormal}, \code{protocol\_sound\_fisher} & \code{Protocol} & Every accepted inverse-normal protocol with a graph, explicit or co-primary closure and no interim efficacy stop, and every accepted single-hypothesis Bauer--K\"ohne protocol, controls strong FWER at its level in every realization admitted by its declared structure. Group-sequential, Simes and Dunnett protocols have their own rows. \\
 \code{flow\_check\_necessary}, \code{cutoff\_check\_necessary} & \code{Protocol} & A protocol failing only the information-flow check, and one failing only the stage-1 cut-off check, each have a realization with type~I error above its level. \\
 \code{incr\_joint\_law} & \code{Protocol} & If for every fixed design the stage-2 increment is independent of the interim statistic $S$ and the decision is $g(S)$ (countable design space), the pair $(S, \text{increment})$ keeps the product law. \\
 \code{localTest\_subset\_bonf} & \code{Protocol} & The co-primary local test lies inside a weighted-Bonferroni test with budget~1, so intersection--union claims are closed tests. \\
 \code{gs\_prob\_le\_gsUpperBound}, \code{invNormal\_gs\_le}, \code{protocol\_sound\_invNormal\_gs} & \code{GroupSeq}, \code{Protocol} & Verified rational upper bound on $P(Z_1 \ge c_1 \lor \sqrt{t}Z_1 + \sqrt{1-t}Z_2 \ge c_2)$ and strong FWER control for two-stage group-sequential inverse-normal designs. \\
-\code{simes\_le}, \code{adaptive\_simes\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_simes} & \code{Simes}, \code{Protocol} & Benjamini--Yekutieli Simes inequality under positive regression dependence on a subset (PRDS) and strong FWER control for adaptive closed Simes/Hommel ($m=2$) designs. \\
-\code{dunnett\_integral\_le\_upper}, \code{adaptive\_dunnett\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_dunnett} & \code{Dunnett}, \code{Protocol} & Verified rational upper bound on the equicorrelated Dunnett rejection probability and strong FWER control for adaptive closed Dunnett designs. \\
-\code{fwer\_le}, \code{certified\_of\_valid}, \code{remove\_comm} & \code{Graph}, \code{Bretz}, \code{Soundness} & Single-stage graphical multiplicity certification and order-independent strong FWER control. \\
-\code{fwer\_gaussianPValues} & \code{Bridge} & End-to-end composition with \code{dgptype}'s Gaussian $p$-value contract. \\
+\code{protocol\_sound\_invNormal\_gs\_coPrimary} & \code{Protocol} & With group-sequential boundaries, the co-primary procedure (all hypotheses rejected together iff each crosses its interim or final boundary) controls strong FWER. \\
+\code{simes\_le}, \code{adaptive\_simes\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_simes} & \code{Simes}, \code{Protocol} & Simes inequality under positive regression dependence on a subset (PRDS; Benjamini--Yekutieli), in a form that requires exactly uniform true-null $p$-values, and strong FWER control for adaptive closed Simes designs (any $m$; Hommel's procedure for $m = 2$). \\
+\code{dunnett\_integral\_le\_upper}, \code{adaptive\_dunnett\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_dunnett} & \code{Dunnett}, \code{Protocol} & Verified rational upper bound on the equicorrelated Dunnett rejection probability and strong FWER control for adaptive closed Dunnett designs, given the equicorrelated Gaussian bound for the realized statistics (a premise). \\
+\code{fwer\_le}, \code{certified\_of\_valid}, \code{remove\_comm} & \code{Graph}, \code{Bretz}, \code{Soundness} & Single-stage graphical multiplicity certification, order independence of the graph update, and strong FWER control for every rejection order. \\
+\code{fwer\_gaussianPValues} & \code{Bridge} & End-to-end composition with \code{dgptype}'s Gaussian $p$-value contract for point nulls $\mu_i = 0$. \\
 \bottomrule
 \end{longtable}}
 
@@ -373,7 +378,11 @@ measurable rejection region $R \subseteq \Omega_1 \times \Omega_2$,
 \]
 If the integrand is bounded almost everywhere by a pre-planned conditional error function
 $A(\omega_1)$ satisfying $\int A\, d\mu_1 \le \alpha$, monotonicity of the Lebesgue integral
-immediately yields $(\mu_1 \otimes_m \kappa)(R) \le \alpha$ (\code{condError\_le}).
+immediately yields $(\mu_1 \otimes_m \kappa)(R) \le \alpha$ (\code{condError\_le}). The theorem
+leaves $A$ arbitrary: that $A$ is the conditional error of a pre-planned level-$\alpha$ test is
+not part of its statement. \code{condError\_le} is the measure-theoretic step of the principle;
+for graphical designs, $A$ is derived from the pre-planned design below
+(\code{preCondError\_lintegral\_le}).
 Under \code{CondSuperUniform $\kappa$ $p_2$}, any threshold-defined combination test
 $R = \{(\omega_1,\omega_2) : p_2(\omega_1,\omega_2) \le \tau(\omega_1)\}$ with
 $\int \max(\tau, 0)\, d\mu_1 \le \alpha$ satisfies the premise pointwise (\code{combTest\_le}).
@@ -423,9 +432,12 @@ same kernel framework, each identifying the premise that fails:
   breaks the
   conditional error budget, and the error is $2\alpha - \alpha^2$. This is the naive
   peek-and-retest rule (\code{naive\_retest\_inflates}) expressed in the kernel framework.
-  \item \emph{Omitted closure} (\code{omitClosure\_fwer\_inflates}): selecting the better of two
-  null arms and testing the intersection at the unadjusted level gives FWER $2\alpha - \alpha^2$.
-  The Bonferroni-closed family controls FWER at $\alpha$ (\code{bonferroniClosure\_fwer\_le}).
+  \item \emph{Omitted closure} (\code{omitClosure\_fwer\_inflates}): with two true nulls and
+  independent uniform $p$-values, testing the intersection at the unadjusted level $\alpha$,
+  which is what a closed test without an adjusted intersection test does, gives FWER
+  $2\alpha - \alpha^2$. The Bonferroni-closed family controls FWER at $\alpha$
+  (\code{bonferroniClosure\_fwer\_le}). The example isolates the missing adjustment; it models
+  no adaptation and no arm selection.
 \end{itemize}
 
 \subsection{Adaptive Closed Testing and Graphical Reallocation}
@@ -434,7 +446,9 @@ local test of the intersection hypothesis $H_J$, and let $I_0$ be the set of tru
 The closed procedure rejects $H_i$ at outcome $\omega$ when $\omega \in R_J$ for every intersection
 $J \ni i$ (\code{ClosedRejects}). Rejecting any true null $i \in I_0$ forces $\omega \in R_{I_0}$
 (\code{closedRejectsSome\_subset}), so applying \code{condError\_le} to $R_{I_0}$ yields strong
-FWER control at level $\alpha$ (\code{adaptive\_closed\_fwer\_le}).
+FWER control at level $\alpha$ (\code{adaptive\_closed\_fwer\_le}), given a conditional error
+function for $R_{I_0}$ that integrates to at most $\alpha$. This function is a premise of the
+theorem; the next paragraphs derive it from a pre-planned graph.
 
 For multiplicity graphs, we first connect the sequentially rejective graphical procedure to
 closed testing. A graph $s_0$ consists of initial weights and transition weights. Removing the
@@ -506,16 +520,19 @@ proves that violating the condition can inflate the type~I error rate above $\al
 The soundness theorems of this section combine into one guarantee.
 
 \begin{theorem}[Protocol certification soundness]\label{thm:protocol}
-Let $P$ be a protocol at level $\alpha$ with \code{checkProtocol}~$P = []$. For every realization
+Let $P$ be a protocol at level $\alpha$ with \code{checkProtocol}~$P = []$. All tests are
+one-sided, with upper-tail $p$-values. For every realization
 of $P$ admitted by its declared structure and satisfying the dependence premise of its closure
 (none for weighted Bonferroni, graph and co-primary closures; PRDS for Simes; the equicorrelated
 Gaussian bound for Dunnett), and for every set $I_0$ of true null hypotheses, the probability
 that the certified rejection procedure rejects some $H_i$ with $i \in I_0$ is at most $\alpha$.
 The certified procedure is the closed test with the declared local tests (with interim and final
 boundaries if declared, and with adapted local tests if reallocation is declared), and for a graph
-without reallocation or boundaries also its sequential shortcut
+without reallocation or boundaries also its sequential shortcut, and for a co-primary claim with
+boundaries the intersection--union procedure
 (\code{protocol\_sound\_invNormal}, \code{protocol\_sound\_invNormal\_graph},
-\code{protocol\_sound\_invNormal\_gs}, \code{protocol\_sound\_invNormal\_simes},
+\code{protocol\_sound\_invNormal\_gs}, \code{protocol\_sound\_invNormal\_gs\_coPrimary},
+\code{protocol\_sound\_invNormal\_simes},
 \code{protocol\_sound\_invNormal\_dunnett}, \code{protocol\_sound\_fisher}).
 \end{theorem}
 
@@ -541,6 +558,10 @@ in the worst case:
   \item if the hypothesis's cut-off is prefixed, then $Z_1$ does not depend on the design;
   \item if the weight specification is fixed, then the weights are constant;
   \item the local test of an undeclared intersection is the whole sample space;
+  \item a hypothesis whose arm is dropped at the interim gets combined $p$-value~$1$; the
+  group-sequential and Dunnett routes instead use the combined statistic of every hypothesis, so
+  there a dropped arm needs a stage-2 statistic with the null law (for instance an auxiliary
+  $N(0,1)$ variable);
   \item if the protocol declares reallocation, adapted local tests replace the pre-planned ones,
   subject to the interim conditional-error inequality (Fisher realizations have adapted tests with
   no such constraint).
@@ -570,12 +591,23 @@ arbitrary and may read the interim patients' other data, the setting in which
 reports \code{increments\_decision\_reads\_data}. A prefixed cut-off makes the realized stage-1 statistic the
 fixed-design one. Coverage makes the local test of the true-null intersection a weighted Bonferroni
 test, whose budget gives the bound; a co-primary local test lies inside the Bonferroni test with
-weight~1 on one of its hypotheses (\code{localTest\_subset\_bonf}). Declared reallocation routes the proof through
+weight~1 on one of its hypotheses (\code{localTest\_subset\_bonf}), and with group-sequential
+boundaries the co-primary ``all cross'' event lies inside the boundary-crossing local test of that
+hypothesis (\code{protocol\_sound\_invNormal\_gs\_coPrimary}). Declared reallocation routes the proof through
 \code{adaptive\_graph\_fwer\_le}, with the conditional error budget computed from the pre-planned
 design. Weighted Bonferroni and co-primary tests require no restriction on dependence across
 hypotheses. Closed Simes requires PRDS for the
-combined $p$-values of the true nulls. Closed Dunnett requires the stated equicorrelated Gaussian
-bound for the maximum of the true-null statistics.
+combined $p$-values of the true nulls. The formal condition \code{PRDS} divides by the thresholds
+$u, v$ rather than by $P(q_j \le u)$; with $E$ the whole space and $v = 1$ it gives
+$P(q_j \le u) \ge u$ for $p$-values in $[0,1]$, so a valid true-null $p$-value satisfies it only
+if it is exactly uniform; for such $p$-values it follows from the usual condition
+\citep{benjamini2001control}. Closed Dunnett requires the stated
+equicorrelated Gaussian bound for the maximum of the true-null statistics
+(\code{EquicorrelatedDunnett}). This premise carries the whole distributional content of the
+Dunnett route: it is stated for the adaptively realized combined $z$-statistics, so it presumes
+the same correlation $\rho$ in both stages (an unchanged allocation ratio) and known variances
+(normal rather than Dunnett's multivariate $t$), and \code{protocol\_sound\_invNormal\_dunnett}
+does not use the information-flow or cut-off checks.
 
 \paragraph{When the graphical shortcut is covered.}
 For an inverse-normal test using ordinary combined $p$-values on a certified graph without
@@ -619,7 +651,8 @@ transcendental or Gaussian integrals that the checker must decide over $\mathbb{
   \item \emph{Equicorrelated Dunnett integral.} For correlation $\rho \in (0, 1)$, intersection
   size $k$, and critical value $d_k > 0$, \code{Dunnett.dunnett\_integral\_le\_upper} proves
   $P(\max_{j \in J} Z_j \ge d_k) \le \code{dunnettUpperBound}(k, \rho, d_k)$ via a 2,400-step
-  forward quadrature sweep over $[-8, 8]$ (excess $\approx 1.1 \times 10^{-4}$).
+  forward quadrature sweep over $[-6, 6]$, with the tails beyond $\pm 6$ bounded by Mills' ratio
+  (excess $\approx 1.1 \times 10^{-4}$).
 \end{enumerate}
 
 \paragraph{Assumption reporting.} The command-line interface (CLI) attaches to every
@@ -630,7 +663,10 @@ the list contains \code{independent\_increments} (asymptotic, assumed exact) and
 \code{decision\_uses\_only\_interim\_statistics}: the condition of \citet{magirr2016sample}, which
 the checker cannot verify and therefore states. For non-Bonferroni closures, the list explicitly
 adds \code{prds\_dependence} (for Simes/Hommel) or \code{equicorrelated\_dunnett} (for Dunnett),
-so dependence assumptions are never silent. This is the auditable half
+so dependence assumptions are never silent. Every list also names the declarations the checker
+trusts but cannot audit: \code{declared\_adaptations} (an interim reallocation is declared, and
+an absent interim efficacy stop means no interim rejection), \code{one\_sided\_tests}, and the
+dropped-arm convention \code{dropped\_arms}. This is the auditable half
 of our thesis in executable form (Figure~\ref{fig:arch}).
 
 \begin{figure}[!tbp]
@@ -643,7 +679,7 @@ of our thesis in executable form (Figure~\ref{fig:arch}).
   \node[box, text width=3.1cm] (proto) {\textbf{Protocol JSON}\\cohorts, cut-offs,\\weights, closure};
   \node[box, right=of proto, text width=3.2cm] (chk) {\textbf{\code{adaptcert-check}}\\Lean~4 verified\\structural checker};
   \node[box, above right=-1mm and 10mm of chk, text width=5.0cm, fill=green!5] (cert)
-    {\textbf{\code{CERTIFIED}}\\Proved: procedure \& FWER $\le \alpha$\\Assumed: \mbox{\code{declared\_dataflow}}, null laws\\Out of scope: bias, missing data, code};
+    {\textbf{\code{CERTIFIED}}\\Proved: procedure \& FWER $\le \alpha$\\Assumed: \mbox{\code{declared\_*}}, null laws\\Out of scope: bias, missing data, code};
   \node[box, below right=-1mm and 10mm of chk, text width=5.0cm, fill=red!5] (rej)
     {\textbf{\code{REJECTED}}\\Specific structural violation(s)\\+ justifying Lean theorem};
   \draw[->] (proto) -- (chk);
@@ -1152,8 +1188,10 @@ the main remaining extensions:
   re-planning after arm dropping, reallocation under log-rank increments, and protocol-level
   necessity theorems for weights, closure, and statistic-only increments decisions remain open.
   \item \textbf{Relaxing exact null premises.} \code{invNormal\_law} assumes exact conditional
-  normality of $Z_2$ and \code{bauerKoehne\_le} assumes exact uniformity of $p_1$; extending both
-  to one-sided stochastic dominance / super-uniformity would cover discrete and conservative tests.
+  normality of $Z_2$, \code{bauerKoehne\_le} assumes exact uniformity of $p_1$, and the
+  \code{PRDS} condition of \code{simes\_le} forces exactly uniform true-null $p$-values;
+  extending them to one-sided stochastic dominance / super-uniformity would cover discrete and
+  conservative tests and composite one-sided nulls ($\mu_i < 0$, not only $\mu_i = 0$).
   More broadly, the null laws are assumed exact, while the analyses of the encoded trials (logistic
   regression, log-rank, multiple comparison procedures and modelling (MCP-Mod;
   \citealp{bretz2005combining}), Gehan--Wilcoxon)

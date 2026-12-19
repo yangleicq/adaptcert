@@ -154,7 +154,11 @@ theorem dataDependentWeights_inflates {α : ℝ} (h0 : 0 < α) (h1 : α < 1) :
 
 end DataDependentWeights
 
-/-! ### Counterexample 2: omitting the closure in seamless arm selection -/
+/-! ### Counterexample 2: omitting the adjusted intersection test
+
+Two hypotheses whose intersection is tested at the unadjusted level `α`, which is what a closed
+test without an adjusted intersection test does. The example has no adaptation and no arm
+selection: the kernel is constant and the rejection region reads stage 1 only. -/
 
 section ClosureOmission
 

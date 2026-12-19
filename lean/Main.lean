@@ -237,9 +237,37 @@ private def parseStage2Mode (pj : Json) : Except String Stage2Mode := do
 def protocolAssumptions (P : Protocol m) : Array Json :=
   let declared := assumption "declared_dataflow"
       "The declared interim_reads, stage2_uses, stage2_statistic and per-hypothesis \
-       stage1_cutoff match what the analysis actually does. This is the one trusted \
-       declaration: the checker audits its consistency (declared cohorts, disjointness or \
-       increments mode, pre-fixed cutoffs), not its truth."
+       stage1_cutoff match what the analysis actually does. The checker audits the \
+       declaration's consistency (declared cohorts, disjointness or increments mode, pre-fixed \
+       cutoffs), not its truth."
+  let declaredAdapt := assumption "declared_adaptations"
+      "The declared adaptations and interim_efficacy_stop match the trial: an interim \
+       reallocation of hypothesis weights or conditional error is declared as `reallocate`, and \
+       an absent interim_efficacy_stop means that no hypothesis can be rejected at the interim. \
+       An undeclared reallocation or interim rejection is outside the theorem, and the checker \
+       cannot detect it."
+  let oneSided := assumption "one_sided_tests"
+      "Every hypothesis is tested one-sided: a large statistic is evidence against the null, \
+       p-values are upper-tail (`p = 1 - Phi(z)`), and the null law below is the law at the \
+       boundary of a one-sided null (a point null)."
+  -- Dropped arms: the keep-aware p-value (`p = 1` for a dropped hypothesis) is used by every
+  -- inverse-normal route except group-sequential boundaries and Dunnett, which use the combined
+  -- statistic of every hypothesis.
+  let usesStat := match P.closure, P.interimEfficacyStop with
+    | .dunnett _ _, _ | _, .boundaries _ => true
+    | _, _ => false
+  let dropped := match P.combination with
+    | .fisher .. => #[]
+    | .inverseNormal .. =>
+      if usesStat then #[assumption "dropped_arms"
+        "The proved procedure uses the combined statistic of every hypothesis, including one \
+         whose arm is dropped at the interim: a dropped arm needs a stage-2 statistic with the \
+         stated null law (for instance an auxiliary N(0,1) variable independent of the trial), \
+         and the trial's rejections must lie among those of the closed test on these \
+         statistics."]
+      else #[assumption "dropped_arms"
+        "A hypothesis whose arm is dropped at the interim gets combined p-value 1 and is never \
+         rejected (`keep = false` in the realization)."]
   -- By stage-2 mode: the data-flow assumptions, and the stage-2 null law of the inverse-normal
   -- combination.
   let (flow, stage2Null) := match P.stage2Mode with
@@ -293,19 +321,27 @@ def protocolAssumptions (P : Protocol m) : Array Json :=
         "The adapted local test of the true-null intersection, decided at the interim, has \
          conditional error given the stage-1 data at most that of the pre-planned weighted \
          Bonferroni test run on the pre-planned design (`cep`). This is a computation done by \
-         the DMC / statistician at the interim; the checker cannot do it in advance."]
+         the DMC / statistician at the interim; the checker cannot do it in advance. Since the \
+         true-null set is unknown, it has to be checked for every intersection the adaptation \
+         changes."]
     else #[]
   let closureAssump := match P.closure with
     | .simes => #[
       assumption "prds_dependence"
         "The combined p-values satisfy Positive Regression Dependence on a Subset (PRDS) on the \
-         true-null set (`hprds` of `adaptive_simes_closed_fwer_le`)."]
+         true-null set (`hprds` of `adaptive_simes_closed_fwer_le`). The formal condition `PRDS` \
+         normalizes by the thresholds, so it also requires each true-null p-value to be exactly \
+         U[0,1]; for such p-values it follows from the usual PRDS condition."]
     | .dunnett _ _ => #[
       assumption "equicorrelated_dunnett"
         "The combined z-statistics on the true-null set satisfy the equicorrelated Gaussian \
-         Dunnett bound with the declared correlation rho (`hdun` of `adaptive_dunnett_closed_fwer_le`)."]
+         Dunnett bound with the declared correlation rho (`hdun` of \
+         `adaptive_dunnett_closed_fwer_le`). This premise carries the whole distributional \
+         claim for the adaptively realized statistics: it presumes the same correlation in both \
+         stages (an unchanged allocation ratio) and known variances (normal, not multivariate \
+         t)."]
     | _ => #[]
-  #[declared] ++ flow ++ comb ++ realloc ++ closureAssump
+  #[declared, declaredAdapt, oneSided] ++ flow ++ comb ++ dropped ++ realloc ++ closureAssump
 
 private def violationJson (names : Array String) (v : Violation) : Json :=
   let base := [("id", Json.str v.id), ("message", Json.str v.message),
@@ -325,16 +361,20 @@ private def provedTheorems (P : Protocol m) : Array String :=
   let closure : Array String := match P.closure with
     | .graph _ => #[thm% certifyFast_sound]
     | .explicit _ => #[thm% ClosureSpec.weights_spec]
-    | .coPrimary => #[thm% ClosureSpec.weights_spec, thm% Protocol.localTest_subset_bonf]
+    | .coPrimary => match P.interimEfficacyStop with
+      | .boundaries _ => #[thm% ClosureSpec.weights_spec]
+      | _ => #[thm% ClosureSpec.weights_spec, thm% Protocol.localTest_subset_bonf]
     | .simes => #[thm% simes_le, thm% adaptive_simes_closed_fwer_le]
     | .dunnett _ _ =>
       #[thm% Dunnett.dunnett_integral_le_upper, thm% adaptive_dunnett_closed_fwer_le]
-  let soundness := match P.combination, P.closure, P.interimEfficacyStop with
-    | .inverseNormal .., .simes, _ => thm% protocol_sound_invNormal_simes
-    | .inverseNormal .., .dunnett _ _, _ => thm% protocol_sound_invNormal_dunnett
-    | .inverseNormal .., _, .boundaries _ => thm% protocol_sound_invNormal_gs
-    | .inverseNormal .., _, _ => thm% protocol_sound_invNormal
-    | .fisher .., _, _ => thm% protocol_sound_fisher
+  let soundness : Array String := match P.combination, P.closure, P.interimEfficacyStop with
+    | .inverseNormal .., .simes, _ => #[thm% protocol_sound_invNormal_simes]
+    | .inverseNormal .., .dunnett _ _, _ => #[thm% protocol_sound_invNormal_dunnett]
+    | .inverseNormal .., .coPrimary, .boundaries _ =>
+      #[thm% protocol_sound_invNormal_gs, thm% protocol_sound_invNormal_gs_coPrimary]
+    | .inverseNormal .., _, .boundaries _ => #[thm% protocol_sound_invNormal_gs]
+    | .inverseNormal .., _, _ => #[thm% protocol_sound_invNormal]
+    | .fisher .., _, _ => #[thm% protocol_sound_fisher]
   let flow : Array String := match P.stage2Mode with
     | .cohorts => #[thm% flow_map_eq]
     | .logrankIncrements _ =>
@@ -352,7 +392,7 @@ private def provedTheorems (P : Protocol m) : Array String :=
             else #[thm% adaptive_graph_nonadaptive_fwer_le])
     | .fisher .., _ =>
       #[thm% bauerKoehne_level, thm% flow_superUniform, thm% log_le_logUpper]
-  #[thm% checkProtocol_eq_nil_iff] ++ closure ++ #[soundness] ++ route
+  #[thm% checkProtocol_eq_nil_iff] ++ closure ++ soundness ++ route
 
 def runProtocol {m : Nat} (name : String) (hyps : Array String) (P : Protocol m) : Json :=
   match checkProtocol P with
