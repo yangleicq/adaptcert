@@ -48,13 +48,14 @@ reuse of stage-1 patients, design-dependent stage-1 cut-offs and omitted interse
 each inflate the error. On these proofs we build \code{adaptcert-check}, which tests a structured
 protocol description against the theorems' conditions; each certificate names the theorems it
 rests on and lists the remaining modeling assumptions, and each rejection names the failed
-condition. We applied it to three trials from the literature
-and to 15 of 41 adaptive trials found by screening \screenDocs{} protocols and statistical
-analysis plans posted on ClinicalTrials.gov. Of these 18 trials, 13 had a certified encoding:
-seven directly from posted parameters and six with additional assumptions, reconstructed
+condition. We encoded two of three trials from the literature
+and 14 of 41 adaptive trials found by screening \screenDocs{} protocols and statistical
+analysis plans posted on ClinicalTrials.gov; the others need features outside the current
+language. Of these 16 trials, 12 had a certified encoding:
+five directly from posted parameters and seven with additional assumptions, reconstructed
 parameters or restricted scope. Rejections
 named specific gaps such as data-dependent weights (IMPACT), a design-dependent follow-up cut-off
-(MACiTEPH secondaries) and missing intersection tests (TAPPAS, NAVIGATE). A certificate turns the
+(MACiTEPH secondaries) and an intersection test redacted from the posted protocol (NAVIGATE). A certificate turns the
 claim that an adaptive design keeps the false-positive probability at most $\alpha$ into a
 machine-checked theorem and states the conditions under which it holds.
 \end{abstract}
@@ -196,7 +197,8 @@ terms of the re-estimated stage-2 sample size, while its own conditional error f
 equal weights. The checker flags the data-dependent weights, an inconsistency that is easy to miss
 in a long document. A rejection identifies what the posted documents lack for certification. If
 the protocol were prespecified in this structured form, no rejection could stem from missing
-information; each would name a design condition that fails (Section~\ref{sec:eval}).
+information; each would name a sufficient condition that the design does not meet
+(Section~\ref{sec:eval}).
 
 Table~\ref{tab:reviewer} summarizes the division of labor. Formal verification moves the
 reviewer's effort from re-deriving and cross-checking the statistical argument to judging a short,
@@ -360,7 +362,7 @@ Theorem & Module & Statement \\
 \code{localTest\_subset\_bonf} & \code{Protocol} & The co-primary local test lies inside a weighted-Bonferroni test with budget~1, so intersection--union claims are closed tests. \\
 \code{gs\_prob\_le\_gsUpperBound}, \code{invNormal\_gs\_le}, \code{protocol\_sound\_invNormal\_gs} & \code{GroupSeq}, \code{Protocol} & Verified rational upper bound on $P(Z_1 \ge c_1 \lor \sqrt{t}Z_1 + \sqrt{1-t}Z_2 \ge c_2)$ and strong FWER control for two-stage group-sequential inverse-normal designs. \\
 \code{protocol\_sound\_invNormal\_gs\_coPrimary} & \code{Protocol} & With group-sequential boundaries, the co-primary procedure (all hypotheses rejected together iff each crosses its interim or final boundary) controls strong FWER. \\
-\code{simes\_le}, \code{adaptive\_simes\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_simes} & \code{Simes}, \code{Protocol} & Simes inequality under positive regression dependence on a subset (PRDS; Benjamini--Yekutieli), in a form that requires exactly uniform true-null $p$-values, and strong FWER control for adaptive closed Simes designs (any $m$; Hommel's procedure for $m = 2$). \\
+\code{simes\_le}, \code{adaptive\_simes\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_simes} & \code{Simes}, \code{Protocol} & Simes inequality under positive regression dependence on a subset (PRDS; Benjamini--Yekutieli), in a form that requires exactly uniform true-null $p$-values, and strong FWER control for adaptive closed Simes designs (any $m$; Hommel's procedure for $m = 2$) without dropped arms. \\
 \code{dunnett\_integral\_le\_upper}, \code{adaptive\_dunnett\_closed\_fwer\_le}, \code{protocol\_sound\_invNormal\_dunnett} & \code{Dunnett}, \code{Protocol} & Verified rational upper bound on the equicorrelated Dunnett rejection probability and strong FWER control for adaptive closed Dunnett designs, given the equicorrelated Gaussian bound for the realized statistics (a premise). \\
 \code{fwer\_le}, \code{certified\_of\_valid}, \code{remove\_comm} & \code{Graph}, \code{Bretz}, \code{Soundness} & Single-stage graphical multiplicity certification, order independence of the graph update, and strong FWER control for every rejection order. \\
 \code{fwer\_gaussianPValues} & \code{Bridge} & End-to-end composition with \code{dgptype}'s Gaussian $p$-value contract for point nulls $\mu_i = 0$. \\
@@ -563,7 +565,9 @@ in the worst case:
   \item a hypothesis whose arm is dropped at the interim gets combined $p$-value~$1$; the
   group-sequential and Dunnett routes instead use the combined statistic of every hypothesis, so
   there a dropped arm needs a stage-2 statistic with the null law (for instance an auxiliary
-  $N(0,1)$ variable);
+  $N(0,1)$ variable); the Simes route admits no dropped arm, because its PRDS premise requires
+  exactly uniform true-null $p$-values, and the checker rejects a Simes closure with
+  \code{drop\_arms} or \code{enrich} (\code{simes\_dropped\_arms\_unsupported});
   \item if the protocol declares reallocation, adapted local tests replace the pre-planned ones,
   subject to the interim conditional-error inequality (Fisher realizations have adapted tests with
   no such constraint).
@@ -792,36 +796,37 @@ Phase~2/3 studies with documents, both pools & 245 & \\
 New Phase~2/3 studies & 166 & 273 \\
 New full-text match of a named method & 18 & \\
 New adaptive trials (14 via EuropePMC, 2 broad CT.gov only) & 16 & \\
-\quad encoded in the DSL (Table~\ref{tab:real}) & 7 & \\
-\quad unencoded / outside the DSL (Section~\ref{sec:eval-unrep}) & 9 & \\
+\quad encoded in the DSL (Table~\ref{tab:real}) & 6 & \\
+\quad unencoded / outside the DSL (Section~\ref{sec:eval-unrep}) & 10 & \\
 \midrule
 \textbf{Combined screened totals (disjoint)} & \textbf{2,057} & \textbf{\screenDocs} \\
-\quad confirmed adaptive trials (encoded / unencoded) & \textbf{41} (15 / 26) & \\
+\quad confirmed adaptive trials (encoded / unencoded) & \textbf{41} (14 / 27) & \\
 \bottomrule
 \end{tabular}
 \caption{The two ClinicalTrials.gov and EuropePMC/PubMed screens. Another 166 Phase~2/3 trials
 identified in the EuropePMC sweep had no posted protocol or SAP PDF on ClinicalTrials.gov.}\label{tab:screen}
 \end{table}
 
-We read all 25 primary-screen trials and all 16 complementary-screen trials in full. Fifteen are
-encoded (Table~\ref{tab:real}); the remaining 26 are discussed in Section~\ref{sec:eval-unrep}.
-With the three literature trials this gives 18 trials and 19 encodings, because MACiTEPH is
-encoded twice (primary hypothesis; full hierarchy).
+We read all 25 primary-screen trials and all 16 complementary-screen trials in full. Fourteen are
+encoded (Table~\ref{tab:real}); the remaining 27 are discussed in Section~\ref{sec:eval-unrep}.
+With two of the three literature trials (TAPPAS is outside the DSL) this gives 16 trials and 17
+encodings, because MACiTEPH is encoded twice (primary hypothesis; full hierarchy).
 Each encoding file cites the source passage, by section or page, for every parameter taken from
-the documents. It also flags every parameter that is computed (Brightline-1's
-intersection boundary), transferred between document versions (A DUE), omitted from public
-documents without affecting the verdict (pimodivir's $N_1$), or converted from a two-sided to a
-one-sided level.
+the documents. It also flags every parameter that is transferred between document versions
+(A DUE), omitted from public documents without affecting the verdict (pimodivir's $N_1$), or
+converted from a two-sided to a one-sided level.
 
 \paragraph{Two kinds of certificate.} A \code{CERTIFIED} verdict is a theorem about the encoded
 procedure; how closely that procedure matches the trial differs. We call a certificate
 \emph{direct} when the encoding covers the claimed multiplicity family, every parameter is stated
 in the posted documents or irrelevant to the verdict, and the model's null laws suffice; otherwise
-it is \emph{conditional}. Six of the 13 are conditional ($^{\dagger}$ in Table~\ref{tab:real}):
-A DUE and Brightline-1 use reconstructed boundaries, pimodivir FLZ3002 and Vedolizumab-3034 need
-null laws conditional on realized interim counts, TRANSFORM-1 covers only part of the
-gatekeeping procedure, and PRISMA-3 replaces a two-sided Hommel analysis by one-sided closed
-Simes. The remaining seven are direct for the endpoints indicated.
+it is \emph{conditional}. Seven of the 12 are conditional ($^{\dagger}$ in Table~\ref{tab:real}):
+A DUE uses reconstructed boundaries; pimodivir FLZ3002, Vedolizumab-3034 and Vonoprazan-3002
+need null laws conditional on realized interim counts, and Vonoprazan-3002 also recomputes its
+boundaries at the realized information fraction; EASE switches between two final tests;
+TRANSFORM-1 covers only part of the gatekeeping procedure; and PRISMA-3 replaces a two-sided
+Hommel analysis by one-sided closed Simes. The remaining five are direct for the endpoints
+indicated.
 
 {\small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.2cm}l>{\raggedright\arraybackslash}p{5.5cm}@{}}
@@ -843,14 +848,13 @@ Trial & Design & Verdict & Reason \\
 \endhead
 MACiTEPH, primary \citep{maciteph2020protocol} & Inverse normal, equal weights $\sqrt{0.5}$; unblinded SSR; patient-wise groups & \code{CERTIFIED} & Disjoint cohorts by construction; per-patient Week-28 cut-off; $t = 1/2$ \\
 MACiTEPH, hierarchy & Primary plus six fixed-sequence secondaries & \code{REJECTED} & Key secondary (time to clinical worsening) followed until the last participant completes Week~28, which depends on the interim SSR \\
-TAPPAS \citep{tappas2018protocol,mehta2019tappas} & Enrichment, four-zone SSR, Jenkins--Stone--Jennison & \code{REJECTED} & Data flow and cut-off pass; the intersection test of full population and subgroup is not in the public documents \\
 VALOR \citep{ravandi2015valor} & Promising-zone SSR, weighted stage-wise log-rank, $t = 187/375$ & \code{REJECTED} & Increments with a statistic-only decision pass; the interim could also stop for efficacy (boundary not public) \\
 \midrule
 ADHAND \citep{adhand2024protocol} & Unblinded SSR; inverse normal, ``predefined equal weights''; interim cohort by randomization date & \code{CERTIFIED} & Disjoint cohorts; per-patient Week-16 cut-off; $t = 1/2$ \\
 WILLOW, cohort~B \citep{willow2024protocol} & Dose and ratio adaptation, SSR; Lehmacher weights $\sqrt{60/340}$ & \code{CERTIFIED} & Part~1/Part~2 split; $t = 3/17$ \\
 Pimodivir FLZ3002$^{\dagger}$ \citep{pimodivir2020flz3002sap} & SSR; inverse normal with $w_1 = \sqrt{N_1/720}$, $N_1$ the enrollment at the interim; three-endpoint hierarchy & \code{CERTIFIED} & Pre-/post-interim split by randomization date; 28-day windows; fixed-sequence graph; $t = N_1/720$ taken as fixed \\
 A DUE$^{\dagger}$ \citep{adue2022protocol} & Two co-primary comparisons, SSR, population-wise split, HSD ($\gamma=-2$) interim stop & \code{CERTIFIED} & Co-primary closure; SAP-tabulated boundaries ($c_1=2.460657$, $c_2=2.026$, computed for $t=26/51$) checked at Protocol v7 $t=10/17$: $0.02442 \le 0.025$ \\
-Vonoprazan-3002 \citep{vonoprazan2020protocol} & SSR; Cui--Hung--Wang test; NI then superiority; OBF interim stop & \code{CERTIFIED} & Hierarchy and verified bivariate normal bound at $t=1/2$ ($c_1=2.96259$, $c_2=1.96860$: $0.02499995 \le 0.025$) \\
+Vonoprazan-3002$^{\dagger}$ \citep{vonoprazan2020protocol} & SSR; Cui--Hung--Wang test; NI then superiority; OBF interim stop & \code{CERTIFIED} & Hierarchy and verified bivariate normal bound at the planned $t=1/2$ ($c_1=2.96259$, $c_2=1.96860$: $0.02499995 \le 0.025$); SAP recomputes both at the observed $t$ \\
 CanStem303C \citep{canstem303c2020sap} & Enrichment and event increase; stage-wise log-rank increments & \code{REJECTED} & Event-count rule ``may also consider other factors'': decision not statistic-only \\
 NAVIGATE \citep{navigate2024protocol} & Seamless 2b/3, dose selection & \code{REJECTED} & Intersection test, weights and level redacted in the posted protocol \\
 IMPACT (hCT-MSC) \citep{hctmsc2023protocol} & SSR; inverse normal with $w_i = \sqrt{n_i/(n_1+n_2)}$ & \code{REJECTED} & Weights depend on the re-estimated stage-2 sample size $n_2$ as written \\
@@ -858,8 +862,7 @@ IMPACT (hCT-MSC) \citep{hctmsc2023protocol} & SSR; inverse normal with $w_i = \s
 FARES-II \citep{fares2_2024sap} & Unblinded SSR; inverse normal, equal weights $\sqrt{0.5}$; NI then superiority & \code{CERTIFIED} & Disjoint cohorts; fixed per-patient cut-off; no interim efficacy stop; fixed-sequence graph; $t = 1/2$ \\
 ALXN1210-PNH-303 \citep{alxn1210_2023sap} & Promising-zone SSR; CHW prespecified weights ($t = 17/35$); Day~71 PK NI & \code{CERTIFIED} & Disjoint cohorts; Day~71 cut-off; no interim efficacy stop; $\alpha = 0.05$ \\
 Vedolizumab-3034$^{\dagger}$ \citep{vedolizumab3034_2020sap} & Promising-zone SSR and endpoint selection; CHW weights & \code{CERTIFIED} & One-sided Holm closure at fixed $t$; selected endpoint tested first in SAP \\
-Brightline-1$^{\dagger}$ \citep{brightline1_2024protocol} & Seamless 2/3 dose selection; Lehmacher--Wassmer weights ($t = 16/25$); $0.0005$ interim spend & \code{CERTIFIED} & Disjoint cohorts, 120-event cut-off, Holm closure, and verified GS bounds for $w \in \{1, 1/2\}$ ($w = 1/2$ boundary computed by us) \\
-EASE \citep{ease2020sap} & Promising-zone SSR; CHW fixed weights; Day~45 wound closure & \code{CERTIFIED} & Disjoint cohorts; Day~45 cut-off; no interim efficacy stop; two-sided 5\% as one-sided 2.5\% \\
+EASE$^{\dagger}$ \citep{ease2020sap} & Promising-zone SSR; CHW fixed weights if the sample size is increased, CMH otherwise; Day~45 wound closure & \code{CERTIFIED} & Disjoint cohorts; Day~45 cut-off; no interim efficacy stop; two-sided 5\% as one-sided 2.5\%; CHW test on both branches \\
 PRISMA-3$^{\dagger}$ \citep{prisma3_2019sap} & Unblinded SSR; CHW equal weights; two doses vs placebo & \code{CERTIFIED} & One-sided closed Simes under PRDS, not the two-sided SAP procedure \\
 TRANSFORM-1$^{\dagger}$ \citep{transform1_2017sap} & Unblinded SSR; CHW equal weights ($t = 1/2$); truncated fixed-sequence gatekeeping & \code{CERTIFIED} & Disjoint cohorts; Day~28 cut-off; exact 15-intersection explicit closure of the first two families ($\gamma = 17/20$) \\
 \bottomrule
@@ -886,11 +889,14 @@ the secondary family.
 
 \paragraph{TAPPAS (NCT02979899).} Cohort~1 is ``pre-specified'' to be ``followed until 60
 events''. The interim on cohort~1 assigns one of four zones that change only cohort~2, and the
-analysis uses the patient-wise method of \citet{jenkins2011adaptive}. The data-flow and cut-off
-checks pass. The design tests the full population and the cutaneous subgroup, but the posted
-document defers the intersection test to the SAP. Encoding only the stated elementary tests, the
-checker reports \code{closure\_incomplete} and names the missing intersection. The protocol is not
-certifiable from the public record, and the report says exactly which piece is missing.
+analysis uses the patient-wise method of \citet{jenkins2011adaptive}, so the data flow and the
+stage-1 cut-off meet the checker's conditions. The posted protocol \citep{tappas2018protocol}
+defers the intersection test
+of the full population and the cutaneous subgroup to the SAP, but the supplement of the design
+paper \citep[S2.2]{mehta2019tappas} states it: the intersection is tested by combining the
+Simes-adjusted $p$-value of each cohort with the inverse normal method, and after enrichment the
+cohort-2 part of that test is the subgroup $p$-value. This stage-wise intersection combination is
+outside the DSL (Section~\ref{sec:eval-unrep}), so we do not encode TAPPAS.
 
 \paragraph{VALOR (NCT01191801).} The trial report combines ``the independent statistic at stage~1
 \dots\ with its independent increment at stage~2 \dots\ using prespecified weights of
@@ -963,7 +969,7 @@ this plausible but does not guarantee it, since recruitment and patient mix can 
 season. Under that premise the fixed-$t$ bound holds conditionally on $N_1$ and integrates over
 it, so the certificate is for the fixed-information-fraction representation of the trial.
 
-From the complementary screen, seven further trials are certified. FARES-II / LEX-211
+From the complementary screen, six further trials are certified. FARES-II / LEX-211
 (NCT05523297) combines disjoint stage-1 and stage-2 cohorts with an equal-weight inverse-normal
 statistic ($t = 1/2$) for unblinded sample-size re-estimation and futility, explicitly forbids
 stopping for efficacy at the interim (SAP \S7.4), and tests noninferiority followed by superiority
@@ -1019,22 +1025,18 @@ closure of the first two families (4 hypotheses), and the certificate covers onl
 sub-family; the later families of the gatekeeping procedure are not encoded.
 
 \paragraph{Two-stage group-sequential stopping.}
-For the following three trials, \code{protocol\_sound\_invNormal\_gs} certifies closed testing
-with the encoded boundary pairs. In particular, the hierarchies and graphs for Vonoprazan-3002
-and Brightline-1 specify local tests, not a verified graphical shortcut across looks.
+For the following two trials, \code{protocol\_sound\_invNormal\_gs} certifies closed testing
+with the encoded boundary pairs. In particular, the hierarchy for Vonoprazan-3002 specifies local
+tests, not a verified graphical shortcut across looks.
 \textbf{Vonoprazan-3002} (NCT04198363) combines Cui--Hung--Wang stage-wise statistics ($t = 1/2$)
 with hierarchical noninferiority-then-superiority testing and O'Brien--Fleming boundaries
 \citep{obrien1979multiple}
 $c_1 = 2.96259$, $c_2 = 1.96860$ (SAP \S6.0); our verified bivariate normal bound gives
-$0.02499995 \le 0.025$.
-\textbf{Brightline-1} (NCT05218499) selects between two brigimadlin doses (30~mg and 45~mg) versus
-doxorubicin on progression-free survival with Lehmacher--Wassmer fixed weights ($t = 16/25$), a
-two-dose Holm graph, and a $0.0005 / 0.0245$ interim/final $\alpha$-spending split
-\citep{lan1983discrete} (Protocol pp.~7, 91,
-123). Both the $w = 1$ boundary ($c_1 = 3.29053$, $c_2 = 1.9686$; bound $0.02454 \le 0.025$) and
-the $w = 1/2$ intersection boundary ($c_1 = 3.48076$, $c_2 = 2.2492$; bound $0.01228 \le 0.0125$)
-are certified. The documents state the spending split only; we computed both boundary pairs from
-it, and for $w = 1/2$ we chose the proportional split of the local level.
+$0.02499995 \le 0.025$. These are the planned values: the SAP (\S\S7.8.1, 7.10) determines the
+actual critical values and Cui--Hung--Wang weights from the observed stage-1 information fraction.
+The certificate is therefore conditional. At another realized fraction, the recomputed boundaries
+need their own check, which the checker performs once they are known, and, as for pimodivir, the
+null laws must hold given the realized stage-1 count.
 \textbf{A DUE} (NCT03904693) declares fixed-dose combination (FDC) superiority ``only if both
 tests are statistically significant'' (\code{co\_primary} closure) and allows interim efficacy
 stopping with a Hwang--Shih--DeCani ($\gamma = -2$) spending function \citep{hwang1990group}. SAP
@@ -1068,11 +1070,10 @@ $0.0250039$, an excess of $3.9 \times 10^{-6}$ caused by rounding $c_2$ to three
   feedback.
 \end{itemize}
 
-\paragraph{What the rejections show.} The six rejections are of two kinds. Three report
-information missing from the public documents: the intersection test of TAPPAS; the level,
-information fraction and intersection test of NAVIGATE; and the interim efficacy boundary of VALOR
-(once stated, that boundary would also need group-sequential stopping under log-rank increments,
-which the DSL does not yet cover).
+\paragraph{What the rejections show.} The five rejections are of two kinds. Two report
+information missing from the public documents: the level, information fraction and intersection
+test of NAVIGATE, and the interim efficacy boundary of VALOR (once stated, that boundary would also
+need group-sequential stopping under log-rank increments, which the DSL does not yet cover).
 Three report the design as written: the IMPACT weights depend on the re-estimated sample size, the
 stage-1 follow-up of the MACiTEPH secondary depends on the interim decision, and the CanStem303C
 event-count decision may read data other than the interim statistics. Each of these matches a
@@ -1082,13 +1083,16 @@ inflation in these trials, and the full SAPs may resolve them. Structured prespe
 remove the first kind: with every field the checker needs stated in advance, ``not enough
 information'' is no longer a possible verdict. Regulators usually receive the full SAP, so this
 asks for the prespecification they already require in a form that can be checked, not for
-information they lack. What remains are design decisions, which the checker settles. A complete
-specification can still be rejected, as the three designs above would be as written, and the
-rejection then names the condition the design must meet: prespecified weights for IMPACT, a prefixed
-follow-up cut-off for the MACiTEPH secondaries, and a statistic-only interim decision for
-CanStem303C. This holds within the DSL; designs outside it (Section~\ref{sec:eval-unrep}) need
-simulation or manual review of their type~I error claims until the DSL covers them, and each
-extension in Section~\ref{sec:planned} moves a class of designs from review to checking.
+information they lack. What remains are design questions, which the checker settles within its
+scope: a complete specification is either certified or rejected with a named condition. A
+rejection means that a sufficient condition fails, not that the design inflates the error. For
+the three designs above, it names a condition under which they would be certified: prespecified
+weights for IMPACT, a prefixed follow-up cut-off for the MACiTEPH secondaries, and a
+statistic-only interim decision for CanStem303C. TAPPAS shows the other outcome of a complete
+specification: once its intersection test is found, the design is fully stated but outside the
+DSL. Such designs (Section~\ref{sec:eval-unrep}) need simulation or manual review of their type~I
+error claims until the DSL covers them, and each extension in Section~\ref{sec:planned} moves a
+class of designs from review to checking.
 
 \subsection{Screened trials outside the DSL}\label{sec:eval-unrep}
 
@@ -1143,19 +1147,26 @@ stage-2 $p$-value, which needs a separate stage-wise soundness theorem
 (Section~\ref{sec:planned}). Interim efficacy stopping cuts across these categories: it
 occurs in nine primary-screen trials, counting earlier protocol versions as in our inclusion rule
 (A DUE and Vonoprazan-3002, certified with explicit two-stage boundaries, and the seven unencoded
-trials above), as well as in VALOR and Brightline-1. Beyond two stages it needs $K$-stage
+trials above), as well as in VALOR. Beyond two stages it needs $K$-stage
 group-sequential boundaries and the joint normal law of the stage-wise statistics.
 
-The 9 remaining unencoded trials from the complementary screen
+The 10 remaining unencoded trials from the complementary screen
 (\code{examples/screen/expand\_review.csv}) reinforce the same distribution of obstacles. Two
 have more than two stages or multiple interim efficacy looks (WIZARD~201G, NCT03149003; PANTHER,
-NCT03268954), and one uses a stage-wise Simes intersection combined with a prior interim alpha
-spend (VIBRATO, NCT03395184). Three use pooled promising-zone sample-size re-estimation without a
+NCT03268954). Two combine a stage-wise intersection test with a stage-2 $p$-value: VIBRATO
+(NCT03395184) uses Simes, with a prior interim alpha spend, and Brightline-1 (NCT05218499;
+\citealp{brightline1_2024protocol}) adjusts
+its stage-1 dose comparisons by Dunnett before combining them with the selected dose's stage-2
+$p$-value (Protocol Appendix~10.2.1; its $0.0005$ interim spend is technical, with no planned
+efficacy claim). The literature trial TAPPAS (Section~\ref{sec:eval}) has the same obstacle, with
+a stage-wise Simes intersection. Three use pooled promising-zone sample-size re-estimation without a
 combination test (GRAPHITE, NCT03657160; COVA, NCT04472728; CD12 leronlimab, NCT04347239, whose
 SAP states that no type~I error adjustment is made). Finally, two rely on conditional or Bayesian
 combination rules outside the current DSL (CGAM, NCT02438826, switching between CHW and MMRM;
 BI~1819479, NCT06335303, combining Bayesian stratum $p$-values), and one defers its exact CHW
-weights to an unposted interim SAP (LIFT-AD, NCT04488419).
+weights to an unposted interim SAP (LIFT-AD, NCT04488419). EASE has the same switch as CGAM,
+between CHW and an unweighted CMH test; we encoded it conditionally (CHW on both branches), and
+CGAM, whose primary analysis is an MMRM with a gated secondary, would need the same premise.
 
 \subsection{Patterns and AI-generated variants}
 
@@ -1163,7 +1174,7 @@ The rest of the corpus in \code{examples/protocols/} consists of 15 \emph{litera
 patterns} encoding the designs of
 \citet{bauer1994evaluation,cui1999modification,lehmacher1999adaptive,posch2005testing,bretz2006confirmatory,brannath2009confirmatory,klinglmueller2014adaptive,bretz2009graphical,muller2004general,magirr2016sample,pocock1977group,dunnett1955multiple}
 (including valid and invalid Dunnett and group-sequential boundary regression cases),
-and 24 \emph{AI-generated} variants authored by a large language model (LLM). Nineteen of the variants are invalid or
+and 25 \emph{AI-generated} variants authored by a large language model (LLM). Twenty of the variants are invalid or
 outside the formalized fragment, and each one is rejected for a \emph{structural} reason:
 \begin{itemize}
   \item interim-chosen weight options;
@@ -1176,11 +1187,12 @@ outside the formalized fragment, and each one is rejected for a \emph{structural
   \item log-rank increments with an interim decision that also reads other data, or combined with
   reallocation or with Fisher's test;
   \item an unspecified interim efficacy stop, an invalid group-sequential boundary, or an
-  under-adjusted Dunnett critical value.
+  under-adjusted Dunnett critical value;
+  \item a Simes closure with an interim that drops arms.
 \end{itemize}
-All verdicts across the 58 protocols match the expected outcome (\code{examples/results.md},
+All verdicts across the 57 protocols match the expected outcome (\code{examples/results.md},
 regenerated by \code{examples/run\_eval.sh}; Lean~4 v4.36.0, Mathlib revision \code{fc4f59e}, 14
-modules; checking all 58 protocols with an already built checker takes under 20 seconds on a laptop). The
+modules; checking all 57 protocols with an already built checker takes under 20 seconds on a laptop). The
 pattern and AI-generated entries serve as a regression suite; the published trials are the
 empirical evaluation. Because the authors wrote both the encodings and the expected verdicts, this
 agreement verifies end-to-end consistency of the checker; evaluating encoding reliability across
@@ -1204,8 +1216,9 @@ the main remaining extensions:
   cover multi-look trials such as AMARANTH, WIZARD~201G, and PANTHER; certifying VALOR would also
   require its interim efficacy boundary, which is not public.
   \item \textbf{Stage-wise intersection combination tests.} Several seamless trials (STOP-AKI,
-  Pimodivir FLZ3001, SCTA01, VIBRATO) apply Dunnett, Simes, or Bonferroni within stage~1 and then
-  combine the resulting intersection $p$-value with a single stage-2 $p$-value for the selected arm
+  Pimodivir FLZ3001, SCTA01, VIBRATO, Brightline-1) and the enrichment trial TAPPAS apply Dunnett,
+  Simes, or Bonferroni within a stage and then combine the resulting intersection $p$-value with a
+  stage-2 $p$-value for the selected arm or population
   \citep{posch2005testing,bretz2006confirmatory}. Formalizing stage-wise intersection combination
   would complement our combined-statistic Simes and Dunnett closures.
   \item \textbf{Richer adaptive combinations.} Multi-hypothesis Fisher combination, graph
@@ -1278,18 +1291,18 @@ stage-1 cut-offs, prespecified combination weights, and complete closed testing-
 violate or leave unstated in prose protocols. \code{AdaptCert} puts these invariants on a
 machine-checked foundation in Lean~4, with zero \code{sorry} placeholders and standard axioms
 only, and packages them into a verified protocol checker whose realizations are constrained by
-the protocol's own structure. Applied to 18 real trials, drawn from the literature and from two
-reproducible screens spanning \screenDocs{} posted ClinicalTrials.gov documents,
-\code{adaptcert-check} certifies 13 designs: seven directly from the posted parameters and six
-with additional assumptions, reconstructed parameters or restricted scope. It flags structural
-and specification gaps in posted protocols. These gaps are either missing information or design
-decisions; prespecifying the protocol in the checker's structured form would remove the first
-kind, leaving decisions the checker settles. For each error-rate claim, the checker separates what is
+the protocol's own structure. Of 44 real trials, drawn from the literature and from two
+reproducible screens spanning \screenDocs{} posted ClinicalTrials.gov documents, 16 fall within the
+DSL, and \code{adaptcert-check} certifies 12 of them: five directly from the posted parameters and
+seven with additional assumptions, reconstructed parameters or restricted scope. It flags
+structural and specification gaps in posted protocols. These gaps are either missing information
+or design questions; prespecifying the protocol in the checker's structured form would remove the
+first kind, leaving questions the checker settles within its scope. For each error-rate claim, the checker separates what is
 proved from where the remaining uncertainty lies: in the listed assumptions and in the
 correspondence between the encoding and the trial.
 
 \section*{Code and data availability}
-The Lean formalization, the \code{adaptcert-check} command-line tool, all 58 protocol encodings
+The Lean formalization, the \code{adaptcert-check} command-line tool, all 57 protocol encodings
 with their source citations, the evaluation runner, and the screening scripts with their outputs
 and per-candidate decisions are available at
 \url{https://github.com/yangleicq/adaptcert} under the Apache-2.0 license.

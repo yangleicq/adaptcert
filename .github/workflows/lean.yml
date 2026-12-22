@@ -37,7 +37,7 @@ jobs:
           echo "$out" | grep -q '"verdict":"CERTIFIED"'
           echo "$out" | grep -q '"assumptions"'
 
-      - name: Protocol corpus (58 protocols against their expected verdicts)
+      - name: Protocol corpus (57 protocols against their expected verdicts)
         working-directory: .
         run: |
           examples/run_eval.sh

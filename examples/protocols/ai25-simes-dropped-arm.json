@@ -1,0 +1,53 @@
+{
+ "origin": "ai-generated",
+ "source": null,
+ "description": "Unsupported: two doses against a shared control with a closed Simes closure and interim dose dropping. A dropped arm gets combined p-value 1, which violates the exact-uniform PRDS premise of the Simes theorem, so the certificate would be vacuous.",
+ "expected": "REJECTED",
+ "expected_violations": [
+  "simes_dropped_arms_unsupported"
+ ],
+ "protocol": {
+  "name": "ai-simes-dropped-arm",
+  "alpha": {
+   "num": 1,
+   "den": 40
+  },
+  "hypotheses": [
+   {
+    "name": "low dose vs control",
+    "stage1_cutoff": "prefixed"
+   },
+   {
+    "name": "high dose vs control",
+    "stage1_cutoff": "prefixed"
+   }
+  ],
+  "closure": {
+   "type": "simes"
+  },
+  "combination": {
+   "type": "inverse_normal",
+   "weights": {
+    "type": "fixed",
+    "t": {
+     "num": 1,
+     "den": 2
+    }
+   }
+  },
+  "cohorts": [
+   "stage1",
+   "stage2"
+  ],
+  "interim_reads": [
+   "stage1"
+  ],
+  "stage2_uses": [
+   "stage2"
+  ],
+  "adaptations": [
+   "drop_arms"
+  ],
+  "interim_efficacy_stop": false
+ }
+}

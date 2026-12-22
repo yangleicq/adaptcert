@@ -24,7 +24,8 @@ A proof guarantees its conclusion only relative to its hypotheses. AdaptCert sep
   passage from conditional to unconditional error. The ordinary inverse-normal graphical
   shortcut covers every valid rejection order without reallocation. Explicit group-sequential
   boundaries and reallocated tests are certified via closed testing, not that shortcut.
-  Closed Simes requires PRDS (in a form that needs exactly uniform true-null p-values); Dunnett
+  Closed Simes requires PRDS (in a form that needs exactly uniform true-null p-values), so the
+  checker rejects it with dropped arms (`simes_dropped_arms_unsupported`); Dunnett
   requires the equicorrelated Gaussian maximum bound for the realized statistics. All tests are
   one-sided.
 - **Explicit and auditable (assumed, stated as Lean hypotheses):** every remaining premise appears
@@ -60,7 +61,7 @@ A proof guarantees its conclusion only relative to its hypotheses. AdaptCert sep
 | `incr_joint_law`, `InvNormalData.pvalueWith_superUniform_incr` | `AdaptCert/Protocol.lean` | **Stage-wise log-rank increments** (Wassmer 2006): if, for every fixed design, the increment is `N(0,1)` and independent of the interim statistics, and the interim decision is a function of those statistics only (Bauer & Posch 2004; Magirr et al. 2016), the combined statistic stays exactly `N(0,1)` under the adaptive design (countable design space). |
 | `Protocol.localTest_subset_bonf`, `protocol_sound_invNormal_gs_coPrimary` | `AdaptCert/Protocol.lean` | **Co-primary (intersection–union) claims:** the "all p-values ≤ α" local test lies inside a weighted-Bonferroni test with budget 1, so the claim is a closed test with strong FWER control; with group-sequential boundaries, the "every hypothesis crosses" procedure inherits the bound of `protocol_sound_invNormal_gs`. |
 | `GroupSeq.gs_prob_le_gsUpperBound`, `invNormal_gs_le`, `protocol_sound_invNormal_gs` | `AdaptCert/GroupSeq.lean`, `AdaptCert/Protocol.lean` | **Two-stage group-sequential efficacy stopping:** verified rational upper bound on `P(Z₁ ≥ c₁ ∨ √t Z₁ + √(1−t) Z₂ ≥ c₂)` (Hermite–Hadamard quadrature + Mills' ratio + 6000-step backward sweep, error ≈ `2e-7`) and strong FWER control for two-stage inverse-normal designs with explicit boundaries. |
-| `simes_le`, `adaptive_simes_closed_fwer_le`, `protocol_sound_invNormal_simes` | `AdaptCert/Simes.lean`, `AdaptCert/Protocol.lean` | **Closed Simes under PRDS (any `m`; Hommel for `m = 2`):** Benjamini–Yekutieli Simes inequality under PRDS, in a form that requires exactly uniform true-null p-values, and strong FWER control for adaptive closed Simes designs. |
+| `simes_le`, `adaptive_simes_closed_fwer_le`, `protocol_sound_invNormal_simes` | `AdaptCert/Simes.lean`, `AdaptCert/Protocol.lean` | **Closed Simes under PRDS (any `m`; Hommel for `m = 2`):** Benjamini–Yekutieli Simes inequality under PRDS, in a form that requires exactly uniform true-null p-values, and strong FWER control for adaptive closed Simes designs without dropped arms. |
 | `Dunnett.dunnett_integral_le_upper`, `adaptive_dunnett_closed_fwer_le`, `protocol_sound_invNormal_dunnett` | `AdaptCert/Dunnett.lean`, `AdaptCert/Protocol.lean` | **Closed equicorrelated Dunnett:** verified rational upper bound on `P(max Z_j ≥ d_k)` (2400-step forward sweep over `[-6, 6]`, Mills-ratio tails, error ≈ `1.1e-4`) and strong FWER control for adaptive closed Dunnett designs, given the equicorrelated Gaussian bound for the realized combined statistics (a premise: same correlation in both stages, known variances). |
 | `fwer_le`, `certified_of_valid`, `remove_comm`, `certify_iff` | `AdaptCert/{Graph,Bretz,Soundness}.lean` | Single-stage graphical multiplicity certification, order independence of the graph update, and strong FWER control for every rejection order. |
 | `fwer_gaussianPValues` | `AdaptCert/Bridge.lean` | End-to-end composition with `dgptype`'s proved `NullsUniform` contract for Gaussian p-value models (point nulls `μ_i = 0`). |
@@ -170,29 +171,33 @@ flowchart TB
   and its `basis`: `counterexample` (proved inflation), `condition_unmet` (a sufficient
   condition fails), `unsupported` (outside the formalized fragment) or `invalid_specification`.
 
-`examples/protocols/` holds the evaluation corpus (58 protocols in three groups):
+`examples/protocols/` holds the evaluation corpus (57 protocols in three groups):
 
-- **Published trials:** eighteen trials (19 encodings: 13 `CERTIFIED`, 6 `REJECTED`) encoded from
+- **Published trials:** sixteen trials (17 encodings: 12 `CERTIFIED`, 5 `REJECTED`) encoded from
   their posted protocols, SAPs and design papers, with the quoted sources in each file.
-  - Three are discussed in the literature: MACiTEPH (primary `CERTIFIED`, hierarchy `REJECTED`),
-    TAPPAS, VALOR.
+  - Two of the three trials discussed in the literature: MACiTEPH (primary `CERTIFIED`, hierarchy
+    `REJECTED`) and VALOR. TAPPAS is not encoded: its design paper's supplement (S2.2) combines
+    stage-wise Simes intersection p-values, which the DSL does not express.
   - Eight of the 25 trials found by the primary ClinicalTrials.gov document screen (2,870 PDFs):
     A DUE (`CERTIFIED`), ADHAND (`CERTIFIED`), WILLOW (`CERTIFIED`), pimodivir FLZ3002 (`CERTIFIED`),
     Vonoprazan-3002 (`CERTIFIED`), CanStem303C, NAVIGATE, IMPACT.
-  - Seven of the 16 additional trials found by the complementary broad ClinicalTrials.gov and
+  - Six of the 16 additional trials found by the complementary broad ClinicalTrials.gov and
     EuropePMC/PubMed literature screen (273 further PDFs, disjoint from the primary screen):
-    FARES-II, ALXN1210-PNH-303, Vedolizumab-3034, Brightline-1, EASE, PRISMA-3 (one-sided
-    closed Simes), and TRANSFORM-1 (truncated fixed-sequence gatekeeping), all `CERTIFIED`.
-  - Seven certificates are direct for the stated endpoints. Six are conditional: A DUE and
-    Brightline-1 (reconstructed boundaries), pimodivir FLZ3002 and Vedolizumab-3034 (null laws
-    given realized interim counts), TRANSFORM-1 (first two gatekeeping families), and PRISMA-3
+    FARES-II, ALXN1210-PNH-303, Vedolizumab-3034, EASE, PRISMA-3 (one-sided closed Simes), and
+    TRANSFORM-1 (truncated fixed-sequence gatekeeping), all `CERTIFIED`. Brightline-1 is not
+    encoded: it Dunnett-adjusts the stage-1 p-values before combining them with stage 2.
+  - Five certificates are direct for the stated endpoints. Seven are conditional: A DUE
+    (reconstructed boundaries), pimodivir FLZ3002, Vedolizumab-3034 and Vonoprazan-3002 (null laws
+    given realized interim counts; Vonoprazan-3002 also recomputes its boundaries at the observed
+    information fraction), EASE (CHW only if the sample size is increased, CMH otherwise),
+    TRANSFORM-1 (first two gatekeeping families), and PRISMA-3
     (one-sided closed Simes in place of the SAP's Hommel on two-sided p-values; PRDS holds in the
     normal model if the allocation ratio is not changed at the interim).
   - Both screen scripts (`screen_ctgov.py`, then `screen_expand.py`), candidate lists, the list of
     screened studies (`primary_studies.csv`), and per-candidate decisions are in `examples/screen/`.
 - **Literature patterns:** 15 design patterns from the cited literature (including valid/invalid
   Dunnett and group-sequential boundary checks).
-- **AI-generated variants:** 24 variants, 19 of them structurally invalid or outside the fragment.
+- **AI-generated variants:** 25 variants, 20 of them structurally invalid or outside the fragment.
 
 `examples/run_eval.sh` runs the corpus and writes `examples/results.md`.
 
@@ -221,7 +226,7 @@ outputs record the run of 18 December 2026.
 ## Reproducing the paper
 
 `artifact/reproduce.sh` builds every proof and `adaptcert-check`, runs the axiom audit, and
-reruns the 58-protocol corpus against the expected verdicts. With Docker:
+reruns the 57-protocol corpus against the expected verdicts. With Docker:
 
 ```sh
 docker build -f artifact/Dockerfile -t adaptcert-artifact .

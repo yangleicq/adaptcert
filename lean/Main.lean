@@ -259,7 +259,11 @@ def protocolAssumptions (P : Protocol m) : Array Json :=
   let dropped := match P.combination with
     | .fisher .. => #[]
     | .inverseNormal .. =>
-      if usesStat then #[assumption "dropped_arms"
+      if P.closure matches .simes then #[assumption "dropped_arms"
+        "No hypothesis is dropped at the interim (`keep = true` in the realization): the checker \
+         rejects drop_arms and enrich with a Simes closure, because the PRDS premise requires \
+         every true-null combined p-value to be exactly U[0,1]."]
+      else if usesStat then #[assumption "dropped_arms"
         "The proved procedure uses the combined statistic of every hypothesis, including one \
          whose arm is dropped at the interim: a dropped arm needs a stage-2 statistic with the \
          stated null law (for instance an auxiliary N(0,1) variable independent of the trial), \

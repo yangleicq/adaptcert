@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproduce the machine checks of the paper: build every proof and the checker, audit the axioms,
-# and rerun the 58-protocol corpus against its expected verdicts. Runs in the container
+# and rerun the 57-protocol corpus against its expected verdicts. Runs in the container
 # (/artifact) or on a host with elan and python3, from a checkout (artifact/reproduce.sh).
 # The registry and literature screens (examples/screen/) query live services and are not rerun.
 # Exit status is non-zero if any step fails.

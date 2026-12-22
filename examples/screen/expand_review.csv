@@ -1,8 +1,8 @@
 nct,source,decision,encoded_as,reason
 NCT02417064,literature_epmc,include,real24-transform1.json,TRANSFORM-1 (Janssen esketamine Phase 3): equal-weight inverse normal + truncated fixed-sequence gatekeeping; first two families encoded as explicit 15-intersection closure; CERTIFIED (conditional: sub-family)
 NCT02438826,literature_epmc,include,unencoded_conditional_chw,"CGAM (Eli Lilly galcanezumab Phase 3): CHW applied if sample size increased at IA, conventional MMRM otherwise; gated secondary"
-NCT02979899,literature_epmc,known_lit,real03-tappas.json,TAPPAS: already in literature set
-NCT03068780,literature_epmc,include,real22-ease.json,"EASE (Oleogel-S10 Phase 3): Cui-Hung-Wang SSR, t=1/2, Day 45 cut-off, no interim efficacy stop; CERTIFIED"
+NCT02979899,literature_epmc,known_lit,unencoded_stagewise,"TAPPAS: already in literature set; stage-wise Simes intersection combined with the stage-2 p-value (design paper supplement S2.2), outside the DSL"
+NCT03068780,literature_epmc,include,real22-ease.json,"EASE (Oleogel-S10 Phase 3): Cui-Hung-Wang SSR, t=1/2, Day 45 cut-off, no interim efficacy stop; CHW only if the sample size is increased, CMH otherwise; CERTIFIED (conditional: CHW on both branches)"
 NCT03149003,broad_ctgov+literature_epmc,include,unencoded_multistage,"WIZARD 201G (DSP-7888 glioblastoma Phase 3): 3-stage adaptive design (IA1, IA2, FA) with weighted inverse-normal w=185/260 and interim efficacy boundaries"
 NCT03160521,literature_epmc,include,real23-prisma3.json,"PRISMA-3 (Risperidone ISM Phase 3): Cui-Hung-Wang SSR, t=1/2, Hommel (closed Simes, m=2); CERTIFIED under PRDS"
 NCT03234907,literature_epmc,include,real20-vedolizumab3034.json,Vedolizumab-3034 (Takeda Chinese Crohn's Phase 3): CHW + promising-zone SSR + endpoint modification with 2-hypothesis Holm closure; CERTIFIED
@@ -14,6 +14,6 @@ NCT03870880,literature_epmc,duplicate,,Open-label extension of PRISMA-3 (NCT0316
 NCT04347239,broad_ctgov,include,unencoded_pooled_pz,"CD12 (CytoDyn leronlimab, severe/critical COVID-19, Phase 2b/3; found by OCR of the scanned SAP v7.0): promising-zone SSR with conventional pooled test, no combination test and no Type I error adjustment (SAP s5.2.7), no efficacy stop"
 NCT04472728,broad_ctgov,include,unencoded_pooled_pz,COVA (BIO101 COVID-19 Phase 2/3): promising-zone SSR
 NCT04488419,literature_epmc,include,unencoded_deferred,LIFT-AD (ATH-1017 Alzheimer's Phase 2/3): CHW + promising-zone SSR; exact weights deferred to iSAP
-NCT05218499,literature_epmc,include,real21-brightline1.json,Brightline-1 (Boehringer Ingelheim Phase 2/3): seamless dose selection + Lehmacher-Wassmer inverse-normal t=16/25 + 0.0005 interim efficacy spend; CERTIFIED via explicit two-stage boundaries (conditional: boundaries computed from the stated spending)
+NCT05218499,literature_epmc,include,unencoded_stagewise,"Brightline-1 (Boehringer Ingelheim Phase 2/3): seamless dose selection + Lehmacher-Wassmer inverse-normal t=16/25; stage-1 p-values Dunnett-adjusted before combination with the selected dose's stage-2 p-value (Protocol Appendix 10.2.1, TSAP p. 30); 0.0005 technical interim spend with no planned efficacy claim"
 NCT05523297,literature_epmc,include,real18-fares2.json,"FARES-II / LEX-211 (Octapharma Phase 3): equal-weight inverse-normal (t=1/2) NI -> Superiority hierarchy, no interim efficacy stop; CERTIFIED"
 NCT06335303,literature_epmc,include,unencoded_bayesian,BI 1819479 (Boehringer Ingelheim Phase 2 IPF): inverse-normal combination of Bayesian stratum p-values

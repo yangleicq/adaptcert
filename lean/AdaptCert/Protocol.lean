@@ -385,6 +385,14 @@ def Protocol.Reallocates (P : Protocol m) : Prop := AdaptKind.reallocate ∈ P.a
 instance (P : Protocol m) : Decidable P.Reallocates := by
   unfold Protocol.Reallocates; infer_instance
 
+/-- The protocol declares an adaptation that can drop a hypothesis at the interim (`drop_arms`
+    or `enrich`). -/
+def Protocol.DropsArms (P : Protocol m) : Prop :=
+  AdaptKind.dropArms ∈ P.adaptations ∨ AdaptKind.enrich ∈ P.adaptations
+
+instance (P : Protocol m) : Decidable P.DropsArms := by
+  unfold Protocol.DropsArms; infer_instance
+
 /-- The combination condition of a protocol. -/
 def Protocol.CombOk (P : Protocol m) : Prop :=
   P.combination.Ok m (P.alpha * P.closure.mass) (decide P.Reallocates)
@@ -450,6 +458,7 @@ inductive Violation
   | nonBonfClosureUnsupported
   | dunnettParamsInvalid
   | dunnettBudgetExceeded
+  | simesDroppedArmsUnsupported
   deriving Repr
 
 /-- Stable machine-readable identifier. -/
@@ -476,6 +485,7 @@ def Violation.id : Violation → String
   | .nonBonfClosureUnsupported => "non_bonf_closure_unsupported"
   | .dunnettParamsInvalid => "dunnett_params_invalid"
   | .dunnettBudgetExceeded => "dunnett_budget_exceeded"
+  | .simesDroppedArmsUnsupported => "simes_dropped_arms_unsupported"
 
 def Violation.message : Violation → String
   | .alphaOutOfRange => "the significance level must satisfy 0 < alpha < 1"
@@ -548,6 +558,10 @@ def Violation.message : Violation → String
   | .dunnettBudgetExceeded =>
     "the verified Dunnett upper bound Dunnett.dunnettUpperBound(k, rho, d_k) exceeds alpha for \
      at least one intersection size k"
+  | .simesDroppedArmsUnsupported =>
+    "the Simes closure is formalized without dropped hypotheses: its PRDS premise requires every \
+     true-null p-value to be exactly U[0,1], which the p-value 1 of a dropped arm (drop_arms or \
+     enrich) is not"
 
 /-- Name of the Lean theorem justifying the violation: the counterexample showing inflation, or
     the theorem whose hypothesis the protocol fails to meet. -/
@@ -574,6 +588,7 @@ def Violation.witness : Violation → String
   | .nonBonfClosureUnsupported => "AdaptCert.adaptive_simes_closed_fwer_le"
   | .dunnettParamsInvalid => "AdaptCert.adaptive_dunnett_closed_fwer_le"
   | .dunnettBudgetExceeded => "AdaptCert.Dunnett.dunnett_integral_le_upper"
+  | .simesDroppedArmsUnsupported => "AdaptCert.adaptive_simes_closed_fwer_le"
 
 /-- The kind of evidence behind a violation: `counterexample` (a Lean theorem exhibits error
     inflation when the condition fails, at protocol level for `info_leak` and the stage-1
@@ -589,7 +604,7 @@ def Violation.basis : Violation → String
   | .dunnettBudgetExceeded => "condition_unmet"
   | .fisherMultiHypothesis | .fisherReallocationUnsupported | .incrementsReallocationUnsupported
   | .incrementsFisherUnsupported | .interimEfficacyStopUnsupported
-  | .nonBonfClosureUnsupported => "unsupported"
+  | .nonBonfClosureUnsupported | .simesDroppedArmsUnsupported => "unsupported"
   | .alphaOutOfRange | .infoFractionInvalid | .unknownCohort _
   | .fisherParamsInvalid | .gsBoundaryMissing | .dunnettParamsInvalid => "invalid_specification"
 
@@ -643,13 +658,16 @@ instance (m : ℕ) (ρ α : ℚ) (crits : List (ℕ × ℚ)) : Decidable (Dunnet
   unfold DunnettBudOk; infer_instance
 
 /-- Extra checks for non-Bonferroni closures (`simes`, `dunnett`): require non-reallocating
-    inverse-normal combination without interim efficacy stopping, and for Dunnett, require that
-    every declared critical value `d_k` satisfies `Dunnett.dunnettUpperBound k ρ d_k ≤ alpha`. -/
+    inverse-normal combination without interim efficacy stopping; for Simes, require that no
+    declared adaptation drops a hypothesis (the formal `PRDS` premise forces exactly uniform
+    true-null p-values, which excludes the p-value `1` of a dropped arm); for Dunnett, require
+    that every declared critical value `d_k` satisfies `Dunnett.dunnettUpperBound k ρ d_k ≤ alpha`. -/
 def Protocol.NonBonfOk (P : Protocol m) : Prop :=
   match P.closure with
   | .graph _ | .explicit _ | .coPrimary => True
   | .simes =>
-    P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none
+    (P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none) ∧
+      ¬ P.DropsArms
   | .dunnett ρ crits =>
     P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none ∧
       DunnettBudOk m ρ P.alpha crits
@@ -662,8 +680,9 @@ def nonBonfViolations (P : Protocol m) : List Violation :=
   match P.closure with
   | .graph _ | .explicit _ | .coPrimary => []
   | .simes =>
-    if P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none then []
-    else [.nonBonfClosureUnsupported]
+    (if P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none then []
+      else [.nonBonfClosureUnsupported]) ++
+    (if P.DropsArms then [.simesDroppedArmsUnsupported] else [])
   | .dunnett ρ crits =>
     (if P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none then []
       else [.nonBonfClosureUnsupported]) ++
@@ -794,8 +813,9 @@ theorem nonBonfViolations_eq_nil_iff (P : Protocol m) :
   cases P.closure with
   | graph _ | explicit _ | coPrimary => simp
   | simes =>
-    by_cases h : P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none <;>
-      simp [h]
+    by_cases h1 : P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none <;>
+      by_cases h2 : P.DropsArms <;>
+      simp [h1, h2]
   | dunnett ρ crits =>
     by_cases h1 : P.combination.isInvNormal = true ∧ ¬ P.Reallocates ∧ P.interimEfficacyStop = .none <;>
       by_cases h2 : DunnettBudOk m ρ P.alpha crits <;>
