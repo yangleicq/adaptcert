@@ -1,6 +1,80 @@
 # AdaptCert
 
+[![Lean](https://github.com/yangleicq/adaptcert/actions/workflows/lean.yml/badge.svg)](https://github.com/yangleicq/adaptcert/actions/workflows/lean.yml)
+
 **Machine-checked type I error and strong FWER control for adaptive clinical trial designs in Lean 4.**
+
+Paper: *Machine-Checked Type I Error Control: Bounding Decision Uncertainty in Adaptive Clinical
+Trial Designs*, by Lei Yang, Fei Jiang, Yi Wang and Tianyu Ding,
+[arXiv:2612.36078](https://arxiv.org/abs/2612.36078) ([PDF](https://arxiv.org/pdf/2612.36078)).
+The LaTeX source is in [`paper/`](paper/).
+
+A confirmatory adaptive trial must keep its type I error, the probability that chance alone
+produces a false claim of efficacy, at most a prespecified α. Interim decisions (re-estimating the
+sample size, dropping an arm, enriching a subgroup) react to the same data that this bound
+describes, and the conditions that preserve it are usually checked by hand. `adaptcert-check`
+reads a structured description of a two-stage protocol and checks it against theorems proved in
+Lean 4. It answers `CERTIFIED`, naming the theorems the certificate rests on and the modeling
+assumptions that remain, or `REJECTED`, naming each failed condition and the Lean theorem behind
+it, often a machine-checked counterexample in which the error exceeds α.
+
+A seamless Phase 2/3 design with two doses against a shared control, Holm multiplicity, interim arm
+dropping and sample-size re-estimation is certified, resting on the soundness theorem
+`protocol_sound_invNormal` among others:
+
+```console
+$ adaptcert-check < examples/protocols/ai11-valid-two-arm-selection.json | jq -r .verdict
+CERTIFIED
+```
+
+Let the final analysis reuse the stage-1 patients the interim looked at, and it is rejected, with
+the Lean theorem showing that such a design can exceed α:
+
+```console
+$ jq '.protocol.stage2_uses = ["stage1", "stage2"]' examples/protocols/ai11-valid-two-arm-selection.json \
+    | adaptcert-check | jq -c '.violations[] | {id, basis, witness_theorem}'
+{"id":"info_leak","basis":"counterexample","witness_theorem":"AdaptCert.flow_check_necessary"}
+```
+
+**New to `adaptcert`?** Start with the walkthrough
+[`examples/check_your_protocol.md`](examples/check_your_protocol.md): it describes this design field
+by field, shows four ways an adaptive design loses type I error control (each rejected, each fixed
+by one field), and ends with two published trials whose posted documents fail a condition.
+
+## Quick start
+
+### Use the checker (no Lean needed)
+
+Each [GitHub release](https://github.com/yangleicq/adaptcert/releases) has `adaptcert-check`
+binaries for macOS 11 or later (Apple silicon and Intel) and Linux (x86-64 and ARM64; glibc 2.35
+or later), built by CI from the release tag:
+
+```sh
+curl -LO https://github.com/yangleicq/adaptcert/releases/download/v0.1.0/adaptcert-check-v0.1.0-macos-arm64.tar.gz
+tar xzf adaptcert-check-v0.1.0-macos-arm64.tar.gz
+export PATH="$PWD/adaptcert-check-v0.1.0-macos-arm64:$PATH"
+```
+
+Replace `macos-arm64` with `macos-x86_64`, `linux-x86_64` or `linux-arm64` as needed. On macOS, a
+binary downloaded with a browser instead of `curl` is quarantined; `xattr -d
+com.apple.quarantine adaptcert-check` releases it. The examples above need a clone of this
+repository and [`jq`](https://jqlang.org/).
+
+### Build from source
+
+With [elan](https://github.com/leanprover/elan) (the Lean toolchain is pinned in
+`lean/lean-toolchain`):
+
+```sh
+cd lean
+lake exe cache get          # prebuilt Mathlib (otherwise lake builds Mathlib from source, which takes hours)
+lake build adaptcert-check  # the checker, at lean/.lake/build/bin/adaptcert-check
+```
+
+`lake build` without a target also builds every proof; [Build](#build) and
+[Reproducing the paper](#reproducing-the-paper) cover the axiom audit and the evaluation corpus.
+
+## Background
 
 > Within a formal model of the trial, verification rules out an entire class of errors (procedure
 > logic and multiplicity) and makes every remaining assumption explicit and auditable.
@@ -204,11 +278,13 @@ flowchart TB
 ## Repository layout
 
 - `lean/` — Lean 4 formalization (`AdaptCert`), axiom audit (`AxiomAudit.lean`, `scripts/check_axioms.sh`), and CLI (`adaptcert-check`).
-- `examples/` — protocol evaluation corpus and runner; `examples/screen/` holds the trial screens.
+- `examples/` — walkthrough (`check_your_protocol.md`), protocol evaluation corpus and runner;
+  `examples/screen/` holds the trial screens.
 - `artifact/` — `Dockerfile` and `reproduce.sh`, which rebuild the proofs and rerun every machine check.
 - `paper/` — Manuscript (`main.tex`), bibliography (`references.bib`), and arXiv packaging
   script (`make_arxiv.sh`).
-- `.github/workflows/` — CI: proofs, axiom audit, and the protocol corpus.
+- `.github/workflows/` — CI: proofs, axiom audit, and the protocol corpus (`lean.yml`); release
+  binaries of `adaptcert-check` (`binaries.yml`).
 
 ## Build
 
@@ -248,6 +324,20 @@ Without Docker (needs elan and python3): `artifact/reproduce.sh`.
 The per-candidate decisions in `examples/screen/review.csv` and `expand_review.csv` were made by
 hand; the screen scripts do not write them. Verdicts are deterministic; the checker's run time
 varies by machine.
+
+## Citing
+
+```bibtex
+@misc{yang2026adaptcert,
+  title         = {Machine-Checked Type {I} Error Control: Bounding Decision Uncertainty in Adaptive Clinical Trial Designs},
+  author        = {Yang, Lei and Jiang, Fei and Wang, Yi and Ding, Tianyu},
+  year          = {2026},
+  eprint        = {2612.36078},
+  archivePrefix = {arXiv},
+  primaryClass  = {stat.ME},
+  url           = {https://arxiv.org/abs/2612.36078}
+}
+```
 
 ## License
 

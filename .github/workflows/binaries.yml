@@ -1,0 +1,78 @@
+# Build `adaptcert-check` for each platform and attach it to the GitHub release of a version tag.
+# `Main.lean` imports `AdaptCert.Protocol`, which needs Mathlib, so each job fetches the prebuilt
+# Mathlib cache before building the checker. The proofs, the axiom audit and the protocol corpus
+# are checked by lean.yml. Run it by hand (workflow_dispatch) to attach binaries to an existing tag.
+name: binaries
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing version tag to build and attach, e.g. v0.1.0"
+        required: true
+
+env:
+  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    name: create the release if it does not exist
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
+                 --notes "AdaptCert $TAG"
+
+  binary:
+    name: binary (${{ matrix.platform }})
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, platform: macos-arm64 }
+          - { os: macos-15-intel, platform: macos-x86_64 }
+          - { os: ubuntu-22.04, platform: linux-x86_64 }
+          - { os: ubuntu-22.04-arm, platform: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build adaptcert-check
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build adaptcert-check
+
+      - name: Smoke test (one certified and one rejected protocol)
+        run: |
+          bin=lean/.lake/build/bin/adaptcert-check
+          grep -q '"verdict":"CERTIFIED"' <<<"$("$bin" < examples/protocols/ai11-valid-two-arm-selection.json)"
+          grep -q '"verdict":"REJECTED"' <<<"$("$bin" < examples/protocols/ai02-pipeline-time-to-event.json)"
+
+      - name: Package and attach to the release
+        run: |
+          name="adaptcert-check-$TAG-${{ matrix.platform }}"
+          mkdir "$name"
+          cp lean/.lake/build/bin/adaptcert-check LICENSE "$name/"
+          tar czf "$name.tar.gz" "$name"
+          gh release upload "$TAG" "$name.tar.gz" --clobber -R "$GITHUB_REPOSITORY"

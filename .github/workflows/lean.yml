@@ -2,7 +2,9 @@ name: Lean
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -12,7 +14,7 @@ jobs:
       run:
         working-directory: lean
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install elan and the pinned Lean toolchain
         uses: leanprover/lean-action@v1
@@ -34,8 +36,8 @@ jobs:
         run: |
           out=$(echo '{"weights":[{"num":1,"den":2},{"num":1,"den":2}],"transitions":[[{"num":0,"den":1},{"num":1,"den":1}],[{"num":1,"den":1},{"num":0,"den":1}]]}' | lake exe adaptcert-check)
           echo "$out"
-          echo "$out" | grep -q '"verdict":"CERTIFIED"'
-          echo "$out" | grep -q '"assumptions"'
+          grep -q '"verdict":"CERTIFIED"' <<<"$out"
+          grep -q '"assumptions"' <<<"$out"
 
       - name: Protocol corpus (57 protocols against their expected verdicts)
         working-directory: .
